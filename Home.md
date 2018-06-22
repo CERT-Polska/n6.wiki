@@ -101,7 +101,6 @@ Create configuration file for broker: `/etc/rabbitmq/rabbitmq.config`. Config ex
 **Enable necessary plugins and restart the service**
 ```
 # rabbitmq-plugins enable rabbitmq_management rabbitmq_management_agent rabbitmq_auth_mechanism_ssl rabbitmq_federation rabbitmq_federation_management rabbitmq_shovel rabbitmq_shovel_management
-
 ```
 
 **Change some access permission details:**
