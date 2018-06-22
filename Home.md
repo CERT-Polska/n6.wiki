@@ -525,7 +525,7 @@ supervisorctl> help
 
 ## Working with n6 pipeline
 
-![pipeline]()
+![pipeline](pipeline.png)
 
 * Run some collector to check data flow:
 
