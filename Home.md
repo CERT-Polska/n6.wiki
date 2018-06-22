@@ -1,12 +1,10 @@
-# n6
+# *n6*
 
-n6 (Network Security Incident eXchange) is a system to collect, manage and distribute security information on a large scale.
+*n6* (*Network Security Incident eXchange*) is a system to collect, manage and distribute security information on a large scale.
 
-Installation guide - Linux Debian 9 (Stretch).
+## Preparation of the operating system to work with *n6*
 
-## Preparation of the operating system to work with application
-
-This n6 tutorial shows installation with non-root `dataman` user account. Most of configuration files of n6 components will be stored in the `/home/$USER/.n6` directory. Note that, if you decide to work on root account (less secure), those files should be located in the `/etc/n6` directory.
+This installation guide assumes you use Linux Debian 9 (Stretch), with an ordinary non-root `dataman` user accout created.
 
 ### Required debian packages
 
@@ -39,24 +37,24 @@ This n6 tutorial shows installation with non-root `dataman` user account. Most o
                     geoip-database-contrib \
                     git
 ```
-Add "contrib" attribute in `/etc/apt/sources.list` if needed.
+(Add the "contrib" repository in `/etc/apt/sources.list` if needed.)
 
 ## Repository
 
-Clone repository to `/home/dataman/n6`
+Clone repository to `/home/dataman/n6`:
 ```
 $ cd /home/dataman
 $ git clone git@github.com:CERT-Polska/n6.git n6
 ```
 
-## Working with virtualenv
+## Working with *virtualenv*
 
 For easier way to manage python packages let us create *virtualenv*:
 ```
 $ virtualenv n6-env
 ```
 
-To activate virtualenv:
+To activate virtualenv, execute:
 ```
 $ source n6-env/bin/activate
 ```
