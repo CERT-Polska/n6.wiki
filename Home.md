@@ -367,7 +367,7 @@ Enable modules:
 # systemctl restart apache2
 ````
 
-# n6 REST API #
+## n6 REST API
 
 In `n6/N6RestApi/n6-api.wsgi` add:
 ```text
@@ -394,7 +394,7 @@ Enable the site:
 #### USAGE 
 $ curl --cert cert.pem --key key.pem -k 'https://server_IP_or_FQDN:4443/search/events.json?time.min=2015-01-01T00:00:00'
 
-# n6 Portal
+## n6 Portal
 
 Install npm:
 ```
@@ -443,7 +443,7 @@ Enable the `rewrite` module and the site:
 
 The n6 Portal should be accessible via [https://server_IP_or_FQDN/](https://server_IP_or_FQDN/).
 
-# n6 Admin Panel #
+## n6 Admin Panel
 
 First, create auth database configuration accessible for the `www-data` user:
 
