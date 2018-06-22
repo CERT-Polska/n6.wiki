@@ -110,8 +110,7 @@ Create configuration file for broker: `/etc/rabbitmq/rabbitmq.config`. Config ex
 # systemctl restart rabbitmq-server.service
 ```
 
-**Check if the broker is working**
-Login in browser to rabbitmq web managment:
+**Check if the broker is working: ** log-in in a web browser to the RabbitMQ web management interface:
 ```
 https://localhost:15671
 
@@ -119,15 +118,15 @@ default user: guest
 default password: guest
 ```
 
-**Add users and permissions for n6 components**
+**Add users and permissions for *n6* components**
 
 ```
 # rabbitmqctl add_user login@example.com n6component
 # rabbitmqctl set_permissions -p / login@example.com ".*" ".*" ".*"
 ```
-`login@example.com` is the user provided in CN field in the `generate_certs.sh` script.
+Note that `login@example.com` is the user provided in the `CN` field in the `generate_certs.sh` script.
 
-[For more information](https://www.rabbitmq.com/management-cli.html)
+[More information about RabbitMQ CLI management...](https://www.rabbitmq.com/management-cli.html)
 
 ## Basic `N6Core` configuration
 
