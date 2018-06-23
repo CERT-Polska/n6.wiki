@@ -189,7 +189,7 @@ class = n6lib.log_helpers.NoTracebackCutFormatter
 
 ### Other configuration
 
-Edit `.n6/05_enrich.conf` set proper recursive resolver and maxmind geoip:
+Edit `.n6/05_enrich.conf` to set proper recursive resolver and maxmind geoip:
 ```
 [enrich]
 dnshost=8.8.8.8
