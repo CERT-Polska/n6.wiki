@@ -47,19 +47,19 @@ $ cd /home/dataman
 $ git clone https://github.com/CERT-Polska/n6.git n6   # or: git clone git@github.com:CERT-Polska/n6.git n6
 ```
 
-## Working with *virtualenv*
+## *Virtualenv* initialization
 
-For easier way to manage python packages let us create *virtualenv*:
+Create a Python *virtualenv*:
 ```
 $ virtualenv n6-env
 ```
 
-To activate virtualenv, execute:
+To activate the virtualenv, execute:
 ```
 $ source n6-env/bin/activate
 ```
 
-## Installation of n6 main components
+## Installation of *n6* components
 
 For typical installation (`N6Core`, `N6RestApi`, `N6Portal`, `N6AdminPanel`):
 ```
