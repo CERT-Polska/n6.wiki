@@ -39,12 +39,12 @@ This installation guide assumes you use Linux Debian 9 (Stretch), with an ordina
 ```
 (Add the "contrib" repository in `/etc/apt/sources.list` if needed.)
 
-## Repository
+## *n6* source code
 
-Clone repository to `/home/dataman/n6`:
+Clone the *n6* git repository to `/home/dataman/n6`:
 ```
 $ cd /home/dataman
-$ git clone git@github.com:CERT-Polska/n6.git n6
+$ git clone https://github.com/CERT-Polska/n6.git n6   # or: git clone git@github.com:CERT-Polska/n6.git n6
 ```
 
 ## Working with *virtualenv*
