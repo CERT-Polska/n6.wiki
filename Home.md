@@ -365,8 +365,8 @@ Enable modules:
 
 ## n6 REST API
 
-In `n6/N6RestApi/n6-api.wsgi` add:
-```text
+In `n6/N6RestApi/n6-api.wsgi` place the following content:
+```
 from pyramid.paster import get_app, setup_logging
 ini_path = '/home/dataman/n6/N6RestApi/production.ini'
 setup_logging(ini_path)
@@ -388,7 +388,9 @@ Enable the site:
 ````
 
 #### USAGE 
+```
 $ curl --cert cert.pem --key key.pem -k 'https://server_IP_or_FQDN:4443/search/events.json?time.min=2015-01-01T00:00:00'
+```
 
 ## n6 Portal
 
@@ -415,7 +417,7 @@ Build app:
 (n6-env)$ npm run build
 ```
 
-In `n6/N6Portal/n6-portal.wsgi` add:
+In `n6/N6Portal/n6-portal.wsgi` place the following content:
 ```
 from pyramid.paster import get_app, setup_logging
 ini_path = '/home/dataman/n6/N6Portal/production.ini'
@@ -437,7 +439,7 @@ Enable the `rewrite` module and the site:
 # systemctl restart apache2
 ````
 
-The n6 Portal should be accessible via [https://server_IP_or_FQDN/](https://server_IP_or_FQDN/).
+The n6 Portal should be accessible via `https://server_IP_or_FQDN/`.
 
 ## n6 Admin Panel
 
@@ -474,7 +476,7 @@ Then enable the site:
 # systemctl reload apache2.service
 ```
 
-The n6 Admin Panel should be accessible via [https://server_IP_or_FQDN:4444/](https://server_IP_or_FQDN:4444/).
+The n6 Admin Panel should be accessible via `https://server_IP_or_FQDN:4444/`.
 
 **WARNING:** In this Admin Panel configuration we have no authentication! (So, especially, do not expose the site publicly!)
 
