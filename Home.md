@@ -54,7 +54,7 @@ Create a Python *virtualenv*:
 $ virtualenv n6-env
 ```
 
-To activate the virtualenv, execute:
+Then, activate it:
 ```
 $ source n6-env/bin/activate
 ```
