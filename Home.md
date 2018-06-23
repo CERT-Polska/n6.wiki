@@ -49,7 +49,7 @@ $ git clone https://github.com/CERT-Polska/n6.git n6   # or: git clone git@githu
 
 ## *Virtualenv* initialization
 
-Create a Python *virtualenv*:
+Create a Python *virtualenv* called `n6-env`:
 ```
 $ virtualenv n6-env
 ```
