@@ -443,7 +443,7 @@ The n6 Portal should be accessible via `https://server_IP_or_FQDN/`.
 
 ## n6 Admin Panel
 
-First, create auth database configuration accessible for the `www-data` user:
+Create the n6 Admin Panel configuration files, making them accessible for the `www-data` user:
 
 ```
 # mkdir /etc/n6
