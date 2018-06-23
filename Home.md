@@ -260,9 +260,10 @@ Add the "super-user" organization (with one user) and some other basic data to t
 ```
 (n6-env)$ n6populate_auth_db -F -i -t -s example.com login@example.com
 ```
-*IMPORTANT:*
-* ORG_ID (here: `example.com`) must match `O=` filed in client certificate for REST certificate-based authentication to API and portal.
-* USER_LOGIN (here: `login@example.com`) must match `CN=` filed in client certificate for REST API/portal certificate-based authentication to API and portal.
+
+**IMPORTANT:**
+* ORG_ID (here: `example.com`) must match the `O=` field in the user's client certificate used for certificate-based  authentication to *n6 REST API* and *n6 Portal*.
+* USER_LOGIN (here: `login@example.com`) must match the `CN=` field in the the user's client certificate used for certificate-based authentication to *n6 REST API* and *n6 Portal*.
 
 ## MongoDB
 
