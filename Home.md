@@ -268,7 +268,7 @@ Add the "super-user" organization (with one user) and some other basic data to t
 To install MongoDB do the following:
 
 ```
-apt-get install mongodb-server
+# apt-get install mongodb-server
 ```
 
 Then run `mongodb admin` and paste following (remember to use your password) to create users and create database for *n6* data
@@ -339,20 +339,21 @@ security:
 Restart mongodb server by:
 
 ```
-sudo service mongodb restart
+# service mongodb restart
 ```
 
 ## Apache
 
 ```
-apt-get install apache2 libapache2-mod-wsgi
+# apt-get install apache2 libapache2-mod-wsgi
 ```
 
 Adjust some details:
 ```
 # usermod -a -G dataman www-data
-$ mkdir /home/dataman/n6-env/.python-eggs
-$ chmod 775 /home/dataman/n6-env/.python-eggs
+# mkdir /home/dataman/n6-env/.python-eggs
+# chown dataman:www-data /home/dataman/n6-env/.python-eggs
+# chmod 775 /home/dataman/n6-env/.python-eggs
 ```
 
 Enable modules:
@@ -372,13 +373,13 @@ setup_logging(ini_path)
 application = get_app(ini_path, 'main')
 ```
 
-Setup connection to database in `n6/N6RestApi/production.ini`:
+Set up connections to the databases in `n6/N6RestApi/production.ini`:
 ```
 sqlalchemy.url = mysql://root:password@localhost/n6
 auth_db.url = mysql://root:password@localhost/auth_db
 ```
 
-Copy apache2 config from `n6/etc/apache2/n6-api.conf` to `/etc/apache2/sites-available/n6-api.conf`.
+Copy the Apache2 config from `n6/etc/apache2/n6-api.conf` to `/etc/apache2/sites-available/n6-api.conf`.
 
 Enable the site:
 ```
@@ -399,20 +400,22 @@ Install npm:
 # curl -sL https://deb.nodesource.com/setup_8.x | bash -
 # apt-get install -y nodejs
 ```
-Edit config file `n6/N6Portal/gui/src/config/config.json` and set location for n6portal-api:
 
+Edit the config file `n6/N6Portal/gui/src/config/config.json` and set the location of the *n6* Portal's backend API:
 ```
 {
 "baseURL": "https://your_ip_address_or_FQDN/api"
 "authCookieName": "auth_tkt"
 }
 ```
-Install depencesies:
+
+Install dependencies:
 ```
 (n6-env)$ cd n6/N6Portal/gui
 (n6-env)$ npm install
 ```
-Build app:
+
+Build the GUI application:
 ```
 (n6-env)$ npm run build
 ```
@@ -424,13 +427,14 @@ ini_path = '/home/dataman/n6/N6Portal/production.ini'
 setup_logging(ini_path)
 application = get_app(ini_path, 'main')
 ```
-Setup connection to database in `n6/N6Portal/production.ini`:
+
+Set up connections to the databases in `n6/N6Portal/production.ini`:
 ```
 sqlalchemy.url = mysql://root:password@localhost/n6
 auth_db.url = mysql://root:password@localhost/auth_db
 ```
 
-Copy apache2 config from `n6/etc/apache2/n6-portal-api.conf` to `/etc/apache2/sites-availble/n6-portal-api.conf`.
+Copy the Apache2 config from `n6/etc/apache2/n6-portal-api.conf` to `/etc/apache2/sites-availble/n6-portal-api.conf`.
 
 Enable the `rewrite` module and the site:
 ```
@@ -467,10 +471,9 @@ $ python -c 'import os, base64; print(base64.b64encode(os.urandom(16)))'
 app_secret_key = HERE PASTE THE GENERATED RANDOM STRING
 ```
 
-Copy apache2 config from `n6/etc/apache2/n6-adminpanel.conf` to `/etc/apache2/sites-available/n6-adminpanel.conf`.
+Copy the Apache2 config from `n6/etc/apache2/n6-adminpanel.conf` to `/etc/apache2/sites-available/n6-adminpanel.conf`.
 
 Then enable the site:
-
 ```
 # a2ensite n6-adminpanel
 # systemctl reload apache2.service
@@ -478,7 +481,7 @@ Then enable the site:
 
 The *n6* Admin Panel should be accessible via `https://server_IP_or_FQDN:4444/` (where `server_IP_or_FQDN` is the address of your Apache server).
 
-**WARNING:** In this Admin Panel configuration we have no authentication! (So, especially, do not expose the site publicly!)
+**WARNING:** In this Admin Panel configuration there is no authentication! (So, especially, do not expose the site publicly!)
 
 ## Supervisor
 
@@ -493,29 +496,35 @@ Create dirs for configs and logs:
 ```
 $ mkdir -p /home/dataman/supervisor/log /home/dataman/supervisor/programs
 ```
+
 Restart supervisord:
 ```
 # systemctl restart supervisor
 ```
+
 Generate supervisor configs:
 ```
 (n6-env)$ cd n6/etc/supervisord/
 (n6-env)$ python get_parsers_conf.py
 ````
+
 If you install *n6* in different virtualenv than recommended (i.e., other than `n6-env`) you have to make changes in all of the files in `n6/etc/supervisord/programs` with proper virtualenv PATH:
 ```
 command=/home/dataman/<ENV_NAME>/bin/{program_command}
 environment=PATH="/home/dataman/<ENV_NAME>/bin/"
 ```
+
 Copy configs to supervisor config dir:
 ```
 (n6-env)$ cp programs/*.conf ~/supervisor/programs/
 ```
+
 Add reload configs:
 ```
 (n6-env)$ supervisorctl
 supervisor> update
 ```
+
 Default commands in `supervisorctl`:
 ```
 supervisorctl> help
