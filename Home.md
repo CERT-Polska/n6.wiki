@@ -69,7 +69,7 @@ For typical installation (`N6Core`, `N6RestApi`, `N6Portal`, `N6AdminPanel`):
 
 Note that component executables are installed in default PATH:
 ```
-(n6-env)$ n6* +TAB
+(n6-env)$ n6  # <- try the TAB key directly after typing "n6"
 ```
 
 ## RabbitMQ
