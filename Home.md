@@ -4,9 +4,9 @@
 
 ## Preparation of the operating system to work with *n6*
 
-This installation guide assumes you use Linux Debian 9 (Stretch), with an ordinary non-root `dataman` user accout created.
+This installation guide assumes you use Linux Debian 9 (Stretch), with an ordinary non-root `dataman` user account created.
 
-### Required debian packages
+### Required Debian packages
 
 ```
 # apt-get update
@@ -74,7 +74,7 @@ Note that component executables are installed in default PATH:
 
 ## RabbitMQ
 
-RabbitMQ is open source message broker software (sometimes called message-oriented middleware) that implements the Advanced Message Queuing Protocol (AMQP). RabbitMQ is responsible for communication between most of the components of n6.
+RabbitMQ is open source message broker software (sometimes called message-oriented middleware) that implements the Advanced Message Queuing Protocol (AMQP). RabbitMQ is responsible for communication between most of the components of *n6*.
 
 ### Installation
 
@@ -84,8 +84,8 @@ RabbitMQ is open source message broker software (sometimes called message-orient
 
 **Generate certificates**
 
-It is recommended to encrypt communication between n6 and RabbitMQ.
-To do so we need to create x509 certificates for authentication. Use the provided bash script, `generate_certs.sh`, to generate CA and one server-client certificate.
+It is recommended to encrypt communication between *n6* and RabbitMQ, and to provide passwordless authentication.
+To do so we need to create x509 certificates. Use the provided bash script, `generate_certs.sh`, to generate the CA and one *server+client* certificate:
 
 ```
 $ mkdir $HOME/certs
@@ -94,7 +94,7 @@ $ cp $HOME/n6/etc/ssl/* .
 $ ./generate_certs.sh
 ```
 
-**Create config file for single node**
+**Create configuration file for RabbitMQ**
 
 Create configuration file for broker: `/etc/rabbitmq/rabbitmq.config`. Config example is in `n6/etc/rabbitmq/rabbitmq.config`.
 
@@ -110,7 +110,7 @@ Create configuration file for broker: `/etc/rabbitmq/rabbitmq.config`. Config ex
 # systemctl restart rabbitmq-server.service
 ```
 
-**Check if the broker is working: ** log-in in a web browser to the RabbitMQ web management interface:
+**Check if the broker is working:** log-in in a web browser to the RabbitMQ web management interface:
 ```
 https://localhost:15671
 
@@ -119,7 +119,6 @@ default password: guest
 ```
 
 **Add users and permissions for *n6* components**
-
 ```
 # rabbitmqctl add_user login@example.com n6component
 # rabbitmqctl set_permissions -p / login@example.com ".*" ".*" ".*"
@@ -135,8 +134,7 @@ To create configuration files required for `N6Core` components to work, run the 
 (n6-env)$ n6config
 ```
 
-n6 configuration files should be created in `/home/dataman/.n6`.
-
+The configuration files should be created in `/home/dataman/.n6`.
 ```
 (n6-env)$ ls /home/dataman/.n6/
 ```
@@ -199,7 +197,7 @@ geoippath=/usr/share/GeoIP
 
 ## MariaDB
 
-The database stores any data about n6 clients and events. (In fact, under the hood, there are two separate MariaDB databases: the *events database* and the *auth database*.)
+The *n6* database stores data of events, client organizations etc. (In fact, under the hood, there are two separate MariaDB databases: the *events database* and the *auth database*.)
 
 ### Installation
 
@@ -231,7 +229,7 @@ Set root password:
 # mysql -p -u root -e 'update mysql.user set plugin=" " where User="root";flush privileges;'
 ```
 
-**Adjust n6 configuration files:**
+**Adjust *n6* configuration files:**
 
 `/home/dataman/.n6/21_recorder.conf`:
 
@@ -262,8 +260,8 @@ Add the "super-user" organization (with one user) and some other basic data to t
 ```
 
 **IMPORTANT:**
-* ORG_ID (here: `example.com`) must match the `O=` field in the user's client certificate used for certificate-based  authentication to *n6 REST API* and *n6 Portal*.
-* USER_LOGIN (here: `login@example.com`) must match the `CN=` field in the the user's client certificate used for certificate-based authentication to *n6 REST API* and *n6 Portal*.
+* ORG_ID (here: `example.com`) must match the `O=` field in the user's client certificate used for certificate-based  authentication to *n6* REST API and *n6* Portal.
+* USER_LOGIN (here: `login@example.com`) must match the `CN=` field in the the user's client certificate used for certificate-based authentication to *n6* REST API and *n6* Portal.
 
 ## MongoDB
 
@@ -273,7 +271,7 @@ To install MongoDB do the following:
 apt-get install mongodb-server
 ```
 
-Then run `mongodb admin` and paste following (remember to use your password) to create users and create database for n6 data
+Then run `mongodb admin` and paste following (remember to use your password) to create users and create database for *n6* data
 ```
 use admin;
 db.system.version.remove({}) 
@@ -305,7 +303,7 @@ db.createUser({
 
 ### Configuration
 
-**Adjust n6 file configuration** `/home/dataman/.n6/02_archiveraw.conf`
+**Adjust the *n6* Archiver configuration** `/home/dataman/.n6/02_archiveraw.conf`
 
 ```
 [archiveraw]
@@ -364,7 +362,7 @@ Enable modules:
 # systemctl restart apache2
 ````
 
-## n6 REST API
+## *n6* REST API
 
 In `n6/N6RestApi/n6-api.wsgi` place the following content:
 ```
@@ -392,8 +390,9 @@ Enable the site:
 ```
 $ curl --cert cert.pem --key key.pem -k 'https://server_IP_or_FQDN:4443/search/events.json?time.min=2015-01-01T00:00:00'
 ```
+(where `server_IP_or_FQDN` is the address of your Apache server)
 
-## n6 Portal
+## *n6* Portal
 
 Install npm:
 ```
@@ -440,11 +439,11 @@ Enable the `rewrite` module and the site:
 # systemctl restart apache2
 ````
 
-The n6 Portal should be accessible via `https://server_IP_or_FQDN/`.
+The *n6* Portal should be accessible via `https://server_IP_or_FQDN/` (where `server_IP_or_FQDN` is the address of your Apache server).
 
-## n6 Admin Panel
+## *n6* Admin Panel
 
-Create the n6 Admin Panel configuration files, making them accessible for the `www-data` user:
+Create the *n6* Admin Panel configuration files, making them accessible for the `www-data` user:
 
 ```
 # mkdir /etc/n6
@@ -477,13 +476,13 @@ Then enable the site:
 # systemctl reload apache2.service
 ```
 
-The n6 Admin Panel should be accessible via `https://server_IP_or_FQDN:4444/`.
+The *n6* Admin Panel should be accessible via `https://server_IP_or_FQDN:4444/` (where `server_IP_or_FQDN` is the address of your Apache server).
 
 **WARNING:** In this Admin Panel configuration we have no authentication! (So, especially, do not expose the site publicly!)
 
 ## Supervisor
 
-Supervisor - A system for controlling process state under UNIX, useful to manage `N6Core` components.
+Supervisor is a system for controlling process state under UNIX, useful to manage `N6Core` components.
 ```
 # apt-get install supervisor
 ```
@@ -503,7 +502,7 @@ Generate supervisor configs:
 (n6-env)$ cd n6/etc/supervisord/
 (n6-env)$ python get_parsers_conf.py
 ````
-If you install n6 in different virtualenv than recommended (n6-env) you have to make changes in all of the files in `n6/etc/supervisord/programs` with proper virtualenv PATH:
+If you install *n6* in different virtualenv than recommended (i.e., other than `n6-env`) you have to make changes in all of the files in `n6/etc/supervisord/programs` with proper virtualenv PATH:
 ```
 command=/home/dataman/<ENV_NAME>/bin/{program_command}
 environment=PATH="/home/dataman/<ENV_NAME>/bin/"
@@ -522,7 +521,7 @@ Default commands in `supervisorctl`:
 supervisorctl> help
 ```
 
-## Working with n6 pipeline
+## Working with the *n6* pipeline
 
 ![pipeline](pipeline.png)
 
@@ -532,6 +531,6 @@ supervisorctl> help
 (n6-env)$ n6collector_spam404
 ```
 
-* Login to the rabbitmq web managment panel to check message queues.
-* Login to n6 Portal and query the database.
-* Query n6 REST API.
+* Login to the RabbitMQ web management panel to check message queues.
+* Login to the *n6* Portal and query the database.
+* Query the *n6* REST API.
