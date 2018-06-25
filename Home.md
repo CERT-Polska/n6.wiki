@@ -1,6 +1,6 @@
 # *n6*
 
-*n6* (*Network Security Incident eXchange*) is a system to collect, manage and distribute security information on a large scale.
+*n6* (Network Security Incident eXchange) is a system to collect, manage and distribute security information on a large scale.
 
 ## Preparation of the operating system to work with *n6*
 
