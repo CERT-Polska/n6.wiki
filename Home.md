@@ -24,7 +24,6 @@ This installation guide assumes you use Linux Debian 9 (Stretch), with an ordina
                     libyajl2 \
                     swig \
                     pkg-config \
-                    mongodb-clients \
                     default-libmysqlclient-dev \
                     libssl-dev \
                     libffi-dev \
@@ -38,6 +37,8 @@ This installation guide assumes you use Linux Debian 9 (Stretch), with an ordina
                     git
 ```
 (Add the "contrib" repository in `/etc/apt/sources.list` if needed.)
+
+
 
 ## *n6* source code
 
@@ -268,10 +269,12 @@ Add the "super-user" organization (with one user) and some other basic data to t
 To install MongoDB do the following:
 
 ```
-# apt-get install mongodb-server
+# apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv 9DA31620334BD75D9DCB49F368818C72E52529D4
+# echo "deb http://repo.mongodb.org/apt/debian stretch/mongodb-org/4.0 main" | tee /etc/apt/sources.list.d/mongodb-org-4.0.list
+# apt-get update && apt-get install -y mongodb-org
 ```
 
-Then run `mongodb admin` and paste following (remember to use your password) to create users and create database for *n6* data
+Then run `mongo admin` and paste following (remember to use your password) to create users and create database for *n6* data
 ```
 use admin;
 db.system.version.remove({}) 
@@ -288,6 +291,9 @@ db.createUser({
   ]
 });
 
+```
+Exit and log again: `mongo admin -u admin -p password` and paste following
+```
 use n6;
 db.createUser({
   user: "admin",
@@ -312,7 +318,7 @@ mongoport = 27017
 mongodb = n6
 time_sleep_between_try_connect=5               ; time sleep(sek) between trying to reconnect.
 count_try_connection=1000                                                                                
-uri = mongodb://admin:password@localhost/?authSource=n6
+uri = mongodb://admin:password@localhost/?authSource=n6&authMechanism=SCRAM-SHA-1
 ```
 
 **Adjust mongodb file configuration** `/etc/mongod.conf`
