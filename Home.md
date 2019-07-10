@@ -467,7 +467,7 @@ Create the *n6* Admin Panel configuration files, making them accessible for the 
 Then, run the following command:
 
 ```
-$ python -c 'import os, base64; print(base64.b64encode(os.urandom(16)))'
+$ python -c 'import os; print(os.urandom(16).encode("hex"))'
 ```
 
 ...and set the resultant random string as the value of the `app_secret_key` option in the `[admin_panel]` section of the `/etc/n6/admin_panel.conf` configuration file:
