@@ -9,13 +9,20 @@ It will give you the ability to build and run system to collect, manage and dist
 - Clone this building environment
 
 # Building environment
-> Note: Make sure that You switched branch to n6 repository
- 
-`docker-compose build` -  build base images first. The result of the process are docker images.
+> Note: Make sure that You are in root n6 directory
+
+`n6` uses [Docker Compose](https://docs.docker.com/compose/) to build docker images and setup containers.
+To build base images first:
+
+```bash
+$ docker-compose build
+```
+
+The result of the process are ready-to-use docker images.
 > Note: The correct process of this command should finish with stdout code 0.
 In case of errors please resolve errors first. Docker stack require all correct build images.
 
-`docker images | grep n6` - return information about docker images. Should seen like below
+`$ docker images | grep n6` - return information about docker images. Should seen like below
 
 ```bash
 $ docker images | grep n6
