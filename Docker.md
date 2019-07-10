@@ -15,23 +15,22 @@ It will give you the ability to build and run system to collect, manage and dist
 > Note: The correct process of this command should finish with stdout code 0.
 In case of errors please resolve errors first. Docker stack require all correct build images.
 
-`docker-compose images` - return information about docker images. Should seen like below
+`docker images | grep n6` - return information about docker images. Should seen like below
 
-```text
-Container   Repository    Tag       Image Id      Size  
---------------------------------------------------------
-mongo       n6_mongo     latest   183dd9153eff   374 MB 
-mysql       n6_mysql     latest   a48e52e2029c   346 MB 
-n6          n6_work      latest   08ead7e63e37   873 MB 
-rabbit      n6_rabbit    latest   ee38f48eb709   171 MB 
-web         n6_web       latest   178eb198844d   1.08 GB
+```bash
+$ docker images | grep n6
+n6-pub-web                latest               bc24909d4f67        21 hours ago        871MB
+n6-pub-work               latest               33bb1e67ca8f        22 hours ago        702MB
+n6-pub-mysql              latest               90a89acf31d1        6 months ago        366MB
+n6-pub-mongo              latest               bc0ad9421af2        6 months ago        393MB
+n6-pub-rabbit             latest               709aa5e832a8        6 months ago        180MB
 ```
 
-- container `n6` - python environment with n6 app
-- container `mongo` - database archive MongoDB
-- container `mysql` - normalized database MariaDB
-- container `rabbit` -  message broker
-- container `web` - RestAPI, poral, admin panel
+- image `n6-pub-work` - python environment with n6 app
+- image `n6-pub-mongo` - database archive MongoDB
+- image `n6-pub-mysql` - normalized database MariaDB
+- image `n6-pub-rabbit` -  message broker
+- image `n6-pub-web` - RestAPI, poral, admin panel
 
 By default, the stack exposes the following ports:
 - 80 - redirect to 443
