@@ -77,8 +77,20 @@ $ source n6-env/bin/activate
 For typical installation type in cloned `n6` directory:
 
 ```bash
+(n6-env)$ cd n6
 (n6-env)$ python do_setup.py N6Lib N6Core N6SDK N6RestApi N6Portal N6AdminPanel
 ```
+
+### Python package installation `mysql-python` failed
+
+There might be an issue with python package `mysql-python` while installing `N6Lib`.
+
+See more at [defectDojo issue 407](https://github.com/DefectDojo/django-DefectDojo/issues/407)
+
+Quick command to resolve:
+
+`# sed '/st_mysql_options options;/a unsigned int reconnect;' /usr/include/mysql/mysql.h -i.bkp`
+
 
 After suucessful installation try in bash run n6 components.
 
@@ -304,6 +316,39 @@ http://dev.mysql.com
 Consider joining MariaDB's strong and vibrant community:
 https://mariadb.org/get-involved/
 ```
+
+#### [ERROR] TokuDB is not initialized because jemalloc is not loaded
+
+There is few solutions. Check for [Check for Transparent HugePage Support on Linux](https://mariadb.com/kb/en/library/installing-tokudb/#check-for-transparent-hugepage-support-on-linux) and this section [about libjemalloc](https://mariadb.com/kb/en/library/installing-tokudb/#libjemalloc).
+
+Ensure that you installed `libjemalloc`
+
+```text
+# apt-get install -y libjemalloc2
+```
+
+Find `libjemalloc2` and update in config.
+
+```text
+# ls -l /usr/lib/x86_64-linux-gnu/ | grep libjemalloc
+-rw-r--r--  1 root root   646352 Feb 23  2019 libjemalloc.so.2
+```
+
+edit `/etc/mysql/my.cnf` as follows
+
+```ini
+[mysqld_safe]
+malloc-lib= /usr/lib/x86_64-linux-gnu/libjemalloc.so.2
+```
+
+restart as root mysqld and mariadb
+
+```text
+# systemctl restart mysqld
+# systemctl restart mariadb
+```
+
+### Creating database schema
 
 ```text
 # mysql -p -u root < /home/dataman/n6/etc/sql/create_tables.sql
@@ -885,44 +930,3 @@ supervisorctl> help
 * Query the *n6* REST API.
 
 ## Issues
-
-### Python package installation `mysql-python` failed
-
-There might be an issue with python package `mysql-python` while installing `N6Lib`.
-
-See more at [defectDojo issue 407](https://github.com/DefectDojo/django-DefectDojo/issues/407)
-
-Quick command to resolve:
-
-`# sed '/st_mysql_options options;/a unsigned int reconnect;' /usr/include/mysql/mysql.h -i.bkp`
-
-### [ERROR] TokuDB is not initialized because jemalloc is not loaded
-
-There is few solutions. Check for [Check for Transparent HugePage Support on Linux](https://mariadb.com/kb/en/library/installing-tokudb/#check-for-transparent-hugepage-support-on-linux) and this section [about libjemalloc](https://mariadb.com/kb/en/library/installing-tokudb/#libjemalloc).
-
-Ensure that you installed `libjemalloc`
-
-```text
-# apt-get install -y libjemalloc2
-```
-
-Find `libjemalloc2` and update in config.
-
-```text
-# ls -l /usr/lib/x86_64-linux-gnu/ | grep libjemalloc
--rw-r--r--  1 root root   646352 Feb 23  2019 libjemalloc.so.2
-```
-
-edit `/etc/mysql/my.cnf` as follows
-
-```ini
-[mysqld_safe]
-malloc-lib= /usr/lib/x86_64-linux-gnu/libjemalloc.so.2
-```
-
-restart as root mysqld and mariadb
-
-```text
-# systemctl restart mysqld
-# systemctl restart mariadb
-```
