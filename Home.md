@@ -52,6 +52,8 @@ _n6_ is forcing you to use his user called `dataman`. In order to create user
 
 ```text
 # useradd --create-home --shell /bin/bash dataman
+in case when useradd command not found
+# /usr/sbin/useradd --create-home --shell /bin/bash dataman
 # su - dataman
 ```
 
