@@ -81,7 +81,7 @@ For typical installation type in cloned `n6` directory:
 (n6-env)$ python do_setup.py N6Lib N6Core N6SDK N6RestApi N6Portal N6AdminPanel
 ```
 
-### Python package installation `mysql-python` failed
+### [ERROR] Python package installation `mysql-python` failed
 
 There might be an issue with python package `mysql-python` while installing `N6Lib`.
 
@@ -91,6 +91,14 @@ Quick command to resolve:
 
 `# sed '/st_mysql_options options;/a unsigned int reconnect;' /usr/include/mysql/mysql.h -i.bkp`
 
+### [ERROR] error: zope.interface 4.6.0 is installed but zope.interface==4.5.0 is required by set(['n6lib'])
+
+Module N6Lib dependencies are in conflict with other `n6` modules. Resolve it by upgrade version.
+
+```
+(n6-env)$ sed 's/zope.interface==4.5.0/zope.interface==4.6.0/1' N6Lib/requirements -i
+(n6-env)$ sed 's/zope.deprecation==4.3.0/zope.deprecation==4.4.0/1' N6Lib/requirements -i
+```
 
 After suucessful installation try in bash run n6 components.
 
