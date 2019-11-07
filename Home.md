@@ -354,8 +354,6 @@ restart as root mysqld and mariadb
 # mysql -p -u root < /home/dataman/n6/etc/sql/create_tables.sql
 ```
 
-In case of errors see section **TroubleShoot**
-
 Optionally create indexes:
 
 ```text
@@ -928,5 +926,3 @@ supervisorctl> help
 * Login to the RabbitMQ web management panel to check message queues.
 * Login to the *n6* Portal and query the database.
 * Query the *n6* REST API.
-
-## Issues
