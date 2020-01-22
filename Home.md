@@ -1,158 +1,89 @@
-# *n6*
+   * [Installation Guide](#installation-guide)
+      * [RabbitMQ Installation](#rabbitmq-installation)
+      * [MariaDB Installation](#mariadb-installation)
+         * [[ERROR] TokuDB is not initialized because jemalloc is not loaded](#error-tokudb-is-not-initialized-because-jemalloc-is-not-loaded)
+         * [Init database directory](#init-database-directory)
+      * [MongoDB Instalation](#mongodb-instalation)
+      * [Apache Installation](#apache-installation)
+      * [N6 Installation](#n6-installation)
+         * [Debian packages installation](#debian-packages-installation)
+         * [Create user <em>Dataman</em>](#create-user-dataman)
+         * [Installation N6 modules](#installation-n6-modules)
+            * [<em>Virtualenv</em> initialization](#virtualenv-initialization)
+            * [Installation <em>n6</em> modules](#installation-n6-modules-1)
+               * [[ERROR] Python package installation mysql-python failed](#error-python-package-installation-mysql-python-failed)
+         * [Certificates](#certificates)
+         * [Configuration](#configuration)
+            * [Logging](#logging)
+            * [Enricher](#enricher)
+            * [N6 Configuration for RabbitMQ](#n6-configuration-for-rabbitmq)
+         * [N6 Configuration for MysqlDB](#n6-configuration-for-mysqldb)
+         * [Create User Certificates](#create-user-certificates)
+         * [N6 Configuration for MongoDB](#n6-configuration-for-mongodb)
+         * [N6 Configuration for Apache](#n6-configuration-for-apache)
+         * [<em>n6</em> REST API](#n6-rest-api)
+         * [<em>n6</em> Portal](#n6-portal)
+         * [<em>n6</em> Admin Panel](#n6-admin-panel)
+         * [Supervisor](#supervisor)
+         * [Working with the <em>n6</em> pipeline](#working-with-the-n6-pipeline)
+
+
+
+# Installation Guide
+
 
 *n6* (Network Security Incident eXchange) is a system to collect, manage and distribute security information on a large scale.
+To work, *n6* needs installed rabbitmq-server, mariadb with tokudb engine,
+mongodb. First steps begin with installation those components. If you have
+already installed, you can pass `installation` sections and start with chapter `N6 Installation`.  
 
-## Preparation of the operating system to work with *n6*
+This installation guide assumes you use **Linux Debian 10 (buster)**, with an
+ordinary non-root _dataman_ user account created (there is section below how to create user _dataman_).
 
-This installation guide assumes you use Linux Debian 10 (buster), with an ordinary non-root `dataman` user account created.
 
-### Required Debian packages
-
-```text
-# apt-get update
-# apt-get install -y \
-        build-essential \
-        curl \
-        default-libmysqlclient-dev \
-        git \
-        iputils-ping \
-        pkg-config \
-        python2.7-dev \
-        python-ldap \
-        python-mysqldb \
-        python-pastedeploy \
-        python-pip \
-        python-pycurl \
-        python-virtualenv \
-        python-setuptools \
-        ldap-utils \
-        libattr1-dev \
-        libldap2-dev \
-        libffi-dev \
-        libfuse-dev \
-        libsasl2-dev \
-        libssl-dev \
-        libyajl2 \
-        libxml2-dev \
-        libxslt1-dev \
-        mc \
-        mercurial \
-        procps \
-        slapd \
-        sudo \
-        swig \
-        vim \
-        wget
-# apt-get clean
-```
-
-> Note: Add the "contrib" repository in `/etc/apt/sources.list` if needed.
-
-_n6_ is forcing you to use his user called `dataman`. In order to create user
-
-```text
-# /usr/sbin/useradd --create-home --shell /bin/bash dataman
-# su - dataman
-```
-
-## Installation
-
-Clone the *n6* git repository to `/home/dataman/n6`:
-
-```bash
-$ git clone https://github.com/CERT-Polska/n6.git n6
-```
-
-## *Virtualenv* initialization
-
-Create and activate a Python *virtualenv* called `n6-env`:
-
-```bash
-$ virtualenv n6-env
-$ source n6-env/bin/activate
-```
-
-## Installation of *n6* components
-
-For typical installation type in cloned `n6` directory:
-
-```bash
-(n6-env)$ cd n6
-(n6-env)$ python do_setup.py N6Lib N6Core N6SDK N6RestApi N6Portal N6AdminPanel
-```
-
-### [ERROR] Python package installation `mysql-python` failed
-
-There might be an issue with python package `mysql-python` while installing `N6Lib`.
-
-See more at [defectDojo issue 407](https://github.com/DefectDojo/django-DefectDojo/issues/407)
-
-Quick command to resolve:
-
-`# sed '/st_mysql_options options;/a unsigned int reconnect;' /usr/include/mysql/mysql.h -i.bkp`
-
-### [ERROR] error: zope.interface 4.6.0 is installed but zope.interface==4.5.0 is required by set(['n6lib'])
-
-Module N6Lib dependencies are in conflict with other `n6` modules. Resolve it by upgrade version.
-
-```
-(n6-env)$ sed 's/zope.interface==4.5.0/zope.interface==4.6.0/1' N6Lib/requirements -i
-(n6-env)$ sed 's/zope.deprecation==4.3.0/zope.deprecation==4.4.0/1' N6Lib/requirements -i
-```
-
-After suucessful installation try in bash run n6 components.
-
-```bash
-(n6-env)$ n6  # <- try the TAB key directly after typing "n6" to see autocompletion
-```
-
-## RabbitMQ
+## RabbitMQ Installation
 
 RabbitMQ is open source message broker software (sometimes called message-oriented middleware) that implements the Advanced Message Queuing Protocol (AMQP). RabbitMQ is responsible for communication between most of the components of *n6*.
 
 ```text
+# apt-get install gnupg2 apt-transport-https curl
+# curl https://dl.bintray.com/rabbitmq/Keys/rabbitmq-release-signing-key.asc | apt-key add -
+# echo "deb https://dl.bintray.com/rabbitmq/debian buster main" | tee /etc/apt/sources.list.d/bintray.rabbitmq.list
+# echo "deb https://dl.bintray.com/rabbitmq-erlang/debian buster erlang-22.x" | sudo tee -a /etc/apt/sources.list.d/bintray.erlang.list 
+# apt-get update
 # apt-get install rabbitmq-server
 ```
 
-### Generate certificates
-
-It is recommended to encrypt communication between *n6* and RabbitMQ, and to provide passwordless authentication.
-To do so we need to create x509 certificates. Use the provided bash script, `generate_certs.sh`, to generate the CA and one *server+client* certificate:
-
-```bash
-(n6-env)$ mkdir certs
-(n6-env)$ cp /home/dataman/n6/etc/ssl/* certs/
-(n6-env)$ cd certs
-(n6-env)$ ./generate_certs.sh
-+ DAYS=1365
-+ CN=login@example.com
-+ ORG=example.com
-...
-Signature ok
-The Subject's Distinguished Name is as follows
-commonName            :ASN.1 12:'login@example.com'
-organizationName      :ASN.1 12:'example.com'
-Certificate is to be certified until May 18 10:35:10 2023 GMT (1365 days)
-
-Write out database with 1 new entries
-Data Base Updated
-```
-
-### Create configuration file for RabbitMQ
-
-Create configuration file for broker: `/etc/rabbitmq/rabbitmq.config`. Config example is in `n6/etc/rabbitmq/rabbitmq.config`.
+RabbitMQ is by default attached to `systemd` and is running after installation.
+To check is rabbitmq-server running. Look for status, should be `active`. 
 
 ```text
-# cp /home/dataman/n6/etc/rabbitmq/rabbitmq.config /etc/rabbitmq/rabbitmq.config
+# systemctl status rabbitmq-server
+● rabbitmq-server.service - RabbitMQ broker
+   Loaded: loaded (/lib/systemd/system/rabbitmq-server.service; enabled; vendor preset:
+   Active: active (running) since Fri 2020-01-10 16:32:54 CET; 12min ago
+ Main PID: 4771 (beam.smp)
+   Status: "Initialized"
+    Tasks: 84 (limit: 4689)
+   Memory: 94.9M
+   CGroup: /system.slice/rabbitmq-server.service
+           ├─4771 /usr/lib/erlang/erts-10.6.1/bin/beam.smp -W w -A 64 -MBas ageffcbf -M
+           ├─5019 erl_child_setup 32768
+           ├─5042 inet_gethost 4
+           └─5043 inet_gethost 4
 ```
 
-### Enable necessary plugins and restart the service
-
-> make sure rabbitmq-server is running, use command
-> `# systemctl status rabbitmq-server`
+Enable necessary plugins that we need later like ssl, management panel.
 
 ```text
-# rabbitmq-plugins enable rabbitmq_management rabbitmq_management_agent rabbitmq_auth_mechanism_ssl rabbitmq_federation rabbitmq_federation_management rabbitmq_shovel rabbitmq_shovel_management
+# /usr/sbin/rabbitmq-plugins enable \
+    rabbitmq_management \
+    rabbitmq_management_agent \
+    rabbitmq_auth_mechanism_ssl \
+    rabbitmq_federation \
+    rabbitmq_federation_management \
+    rabbitmq_shovel \
+    rabbitmq_shovel_management
 
 The following plugins have been configured:
   rabbitmq_auth_mechanism_ssl
@@ -168,124 +99,20 @@ The following plugins have been enabled:
 started 8 plugins.
 ```
 
-### Change access permission details
+To ensure is everything is OK, login in a web browser to the RabbitMQ web management interface:
 
 ```text
-# usermod -aG dataman rabbitmq
-# chmod 640 /home/dataman/certs/key.pem
-# systemctl restart rabbitmq-server
-```
-
-**Check if the broker is working:** log-in in a web browser to the RabbitMQ web management interface:
-
-```text
-https://localhost:15671
+http://localhost:15672
 
 default user: guest
 default password: guest
 ```
 
-**Add users and permissions for *n6* components**
+## MariaDB Installation
 
-```text
-# rabbitmqctl add_user login@example.com n6component
-# rabbitmqctl set_permissions -p / login@example.com ".*" ".*" ".*"
-```
-
-Note that `login@example.com` is the user provided in the `CN` field in the `generate_certs.sh` script.
-
-[More information about RabbitMQ CLI management...](https://www.rabbitmq.com/management-cli.html)
-
-## Basic `N6Core` configuration
-
-To create configuration files required for `N6Core` components to work, run the command:
-
-```bash
-(n6-env)$ n6config
-Copy sample configuration files to the system? [Y/n]
-Y
-No write access to '/etc/n6'. Write to '/home/dataman/.n6' instead? [Y/n]
-Y
-Success.
-```
-
-The configuration files should be created in `/home/dataman/.n6`.
-
-```text
-(n6-env)$ ls /home/dataman/.n6/
-00_global.conf  05_enrich.conf  07_comparator.conf  09_manage.conf
-23_filter.conf  70_badips.conf  70_greensnow.conf  70_packetmail.conf
-70_zone_h.conf  02_archiveraw.conf  07_aggregator.conf  09_auth_db.conf
-21_recorder.conf  70_abuse_ch.conf  70_dns_bh.conf  70_misp.conf  70_spam404.conf
-logging.conf
-```
-
-### Communication with RabbitMQ
-
-Edit the `/home/dataman/.n6/00_global.conf` file and change to following form:
-
-```ini
-[rabbitmq]
-host=localhost
-url=%(host)s
-port=5671
-ssl=1
-path_to_cert=/home/dataman/certs
-ssl_ca_certs=%(path_to_cert)s/n6-CA/cacert.pem
-ssl_certfile=%(path_to_cert)s/cert.pem
-ssl_keyfile=%(path_to_cert)s/key.pem
-heartbeat_interval=30
-heartbeat_interval_parsers=600
-```
-
-### Logging
-
-Let's adjust logging configuration in `/home/dataman/.n6/logging.conf`, e.g.:
-
-```ini
-[loggers]
-keys = root
-
-[handlers]
-keys = syslog
-
-[formatters]
-keys = n6_syslog_handler
-
-[logger_root]
-level = WARNING
-handlers = syslog
-
-[handler_syslog]
-class = n6lib.log_helpers.N6SysLogHandler
-level = WARNING
-formatter = n6_syslog_handler
-args = ('/dev/log',)
-
-[formatter_n6_syslog_handler]
-format = n6: %(levelname) -10s %(asctime)s %(script_basename)s, %(name)s in %(funcName)s() (#%(lineno)d): %(message)s
-class = n6lib.log_helpers.NoTracebackCutFormatter
-```
-
-### Other configuration
-
-Edit `.n6/05_enrich.conf` to set proper recursive resolver. Remove comments if needed.
-
-```ini
-[enrich]
-dnshost=8.8.8.8
-dnsport=53
-geoippath= ; /home/dataman/yourgeoip.db
-asndatabasefilename= ; /home/dataman/yourgeoip.db
-citydatabasefilename= ; /home/dataman/yourgeoip.db
-excluded_ips= ; 0.0.0.0, 127.0.0.1
-```
-
-## MariaDB
-
-The *n6* database stores data of events, client organizations etc. (In fact, under the hood, there are two separate MariaDB databases: the *events database* and the *auth database*.)
-
-### Installation
+The *n6* database stores data of events, client organizations etc. In fact,
+under the hood, there are two separate MariaDB databases: the *events
+database* and the *auth database*.
 
 ```text
 # apt-key adv --recv-keys --keyserver keyserver.ubuntu.com 0xF1656F24C74CD1D8
@@ -299,33 +126,33 @@ The *n6* database stores data of events, client organizations etc. (In fact, und
     software-properties-common
 ```
 
-### Configuration
-
-Setup config in `/etc/mysql/my.cnf`. Config sample is in `n6/etc/sql/mariadb.cnf` or just copy
-
-```text
-# cp /home/dataman/n6/etc/sql/mariadb.cnf /etc/mysql/my.cnf
-# systemctl restart mariadb
-```
-
-*Schema*
-Create databases and tables:
-
-> Note: make sure rabbitmq-server is running
+Check whether `mariadb` is attached with `systemd`. To check `mariadb` is
+running. Look for status, should be `active`. 
 
 ```text
-# /usr/bin/mysql_install_db -u mysql
-Installing MariaDB/MySQL system tables in '/var/lib/mysql' ...
-OK
-
-...
-You can find additional information about the MySQL part at:
-http://dev.mysql.com
-Consider joining MariaDB's strong and vibrant community:
-https://mariadb.org/get-involved/
+# systemctl status mariadb
+● mariadb.service - MariaDB 10.3.21 database server
+   Loaded: loaded (/lib/systemd/system/mariadb.service; enabled; vendor preset: enabled)
+  Drop-In: /etc/systemd/system/mariadb.service.d
+           └─migrated-from-my.cnf-settings.conf, tokudb.conf
+   Active: active (running) since Wed 2020-01-15 14:24:36 CET; 14s ago
+     Docs: man:mysqld(8)
+           https://mariadb.com/kb/en/library/systemd/
+  Process: 6640 ExecStartPre=/usr/bin/install -m 755 -o mysql -g root -d /var/run/mysqld (code=exited, status=0/SUCCESS)
+  Process: 6641 ExecStartPre=/bin/sh -c systemctl unset-environment _WSREP_START_POSITION (code=exited, status=0/SUCCESS)
+  Process: 6643 ExecStartPre=/bin/sh -c [ ! -e /usr/bin/galera_recovery ] && VAR= ||   VAR=`/usr/bin/galera_recovery`; [ $? -eq 0 ]   && systemctl set-environment _WSREP_START_POSITION=$VAR || exit 1 (code=exite
+  Process: 6689 ExecStartPost=/bin/sh -c systemctl unset-environment _WSREP_START_POSITION (code=exited, status=0/SUCCESS)
+  Process: 6691 ExecStartPost=/etc/mysql/debian-start (code=exited, status=0/SUCCESS)
+ Main PID: 6655 (mysqld)
+   Status: "Taking your SQL requests now..."
+    Tasks: 32 (limit: 4689)
+   Memory: 92.2M
+   CGroup: /system.slice/mariadb.service
+           └─6655 /usr/sbin/mysqld
 ```
 
-#### [ERROR] TokuDB is not initialized because jemalloc is not loaded
+
+### [ERROR] TokuDB is not initialized because jemalloc is not loaded
 
 There is few solutions. Check for [Check for Transparent HugePage Support on Linux](https://mariadb.com/kb/en/library/installing-tokudb/#check-for-transparent-hugepage-support-on-linux) and this section [about libjemalloc](https://mariadb.com/kb/en/library/installing-tokudb/#libjemalloc).
 
@@ -356,167 +183,78 @@ restart as root mysqld and mariadb
 # systemctl restart mariadb
 ```
 
-### Creating database schema
+### Init database directory
+
+In this step we create database and system tables. Stop running database
 
 ```text
-# mysql -p -u root < /home/dataman/n6/etc/sql/create_tables.sql
+# systemctl stop mariadb
+# systemctl stop mysqld
 ```
 
-Optionally create indexes:
+Flag `-u` indicates user that `mysqld` will run as. 
 
 ```text
-# mysql -p -u root < /home/dataman/n6/etc/sql/create_indexes.sql
-```
-
-Remove plugins from user
-
-```text
-# mysql -p -u root -e 'update mysql.user set plugin=" " where User="root";flush privileges;'
-```
-
-**Adjust *n6* configuration files:**
-
-edit as user `dataman` files `/home/dataman/.n6/21_recorder.conf`:
-
-```ini
-[recorder]
-uri = mysql://root:yourMysqlPassword@localhost/n6?unix_socket=/var/run/mysqld/mysqld.sock&charset=utf8&use_unicode = 1
-echo = 0
-wait_timeout = 28800
-```
-
-and do the same in `/home/dataman/.n6/09_auth_db.conf`:
-
-```ini
-[auth_db]
-url = mysql://root:yourMysqlPassword@localhost/auth_db
-```
-
-(Note: here it is `url`, not `uri` as above.)
-
-Run the following commands to create necessary auth database tables:
-
-```ini
-(n6-env)$ n6initialize_auth_db
-* Creating new auth database tables...
-* Done.
-```
-
-Add the "super-user" organization (with one user) and some other basic data to the auth database:
-
-```ini
-(n6-env)$ n6populate_auth_db -F -i -t -s example.com login@example.com
-Please, type in the password for the new user who will beidentified by organization id "example.com" and user login "login@example.com":
-* Creating records...
-Source "abuse-ch.spyeye-doms"
-Source "abuse-ch.spyeye-ips"
-Source "abuse-ch.zeus-doms"
-
-...
-Subsource "general access to packetmail-net.others-list"
-Subsource "general access to spam404-com.scam-list"
-Subsource "general access to zoneh.rss"
-Org "example.com"
-User "login@example.com"
-* Done.
-```
-
-**IMPORTANT:**
-
-Whenever you ran this line:
-
-```text
-mysql -p -u root < /home/dataman/n6/etc/sql/create_tables.sql
-```
-
-to reset database state, you need to examine following commands again:
-
-```bash
-(n6-env)$ n6initialize_auth_db
-(n6-env)$ n6populate_auth_db -F -i -t -s example.com login@example.com
-```
-
-**IMPORTANT:**
-
-* ORG_ID (here: `example.com`) must match the `O=` field in the user's client certificate used for certificate-based  authentication to *n6* REST API and *n6* Portal.
-* USER_LOGIN (here: `login@example.com`) must match the `CN=` field in the the user's client certificate used for certificate-based authentication to *n6* REST API and *n6* Portal.
-
-## MongoDB
-
-To install MongoDB do the following:
-
-```text
-# wget -qO - https://www.mongodb.org/static/pgp/server-4.0.asc | apt-key add -
+# /usr/bin/mysql_install_db -u mysql
+Installing MariaDB/MySQL system tables in '/var/lib/mysql' ...
 OK
-# apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv 9DA31620334BD75D9DCB49F368818C72E52529D4
-# echo "deb http://repo.mongodb.org/apt/debian stretch/mongodb-org/4.0 main" | tee /etc/apt/sources.list.d/mongodb-org-4.0.list
-# apt-get update && apt-get install -y mongodb-org
+
+...
+You can find additional information about the MySQL part at:
+http://dev.mysql.com
+Consider joining MariaDB's strong and vibrant community:
+https://mariadb.org/get-involved/
 ```
 
-In case of error:
-
-`mongodb-org : Depends: mongodb-org-server`
-
-I referenced from this article [Install MongoDB 4 on Debian 10](https://linuxhint.com/install_mongodb_debian_10/) solution:
+Start again database:
 
 ```text
-# apt-get update && apt-get install -y mongodb-org
-...
-The following packages have unmet dependencies:
- mongodb-org : Depends: mongodb-org-server but it is not going to be installed
-E: Unable to correct problems, you have held broken packages.
+# systemctl start mysqld
+# systemctl start mariadb
 ```
 
-and again:
+
+## MongoDB Instalation
+
+N6 use MongoDB as archive. Every single collected event is stored in MongoDB
+and can be restored in case of errors.
+
+I referenced from this article [Install MongoDB Community Edition on Debian](https://docs.mongodb.com/manual/tutorial/install-mongodb-on-debian/) solution:
+
+To install MongoDB do the following (as root):
 
 ```text
-# apt-get install -y mongodb-org-server
-...
-The following packages have unmet dependencies:
- mongodb-org-server : Depends: libcurl3 (>= 7.16.2) but it is not installable
-E: Unable to correct problems, you have held broken packages.
-
-# echo "deb http://deb.debian.org/debian/ stretch main" | sudo tee /etc/apt/sources.list.d/debian-stretch.list
+# wget -qO - https://www.mongodb.org/static/pgp/server-4.2.asc | sudo apt-key add -
+# echo "deb http://repo.mongodb.org/apt/debian buster/mongodb-org/4.2 main" | sudo tee /etc/apt/sources.list.d/mongodb-org-4.2.list
 # apt-get update
-# apt-get install -y libcurl3 mongodb-org
+# apt-get install -y mongodb-org
 ```
 
-Check mongo version. N6 supports version `4.0.*`
+Check mongo version. *N6* supports version `4.2.*`
 
 ```text
 # mongod --version
-db version v4.0.12
-git version: 5776e3cbf9e7afe86e6b29e22520ffb6766e95d4
-OpenSSL version: OpenSSL 1.1.1c  28 May 2019
+db version v4.2.2
+git version: a0bbbff6ada159e19298d37946ac8dc4b497eadf
+OpenSSL version: OpenSSL 1.1.1d  10 Sep 2019
 allocator: tcmalloc
 modules: none
 build environment:
-    distmod: debian92
+    distmod: debian10
     distarch: x86_64
     target_arch: x86_64
 ```
 
-try to run mongo from root
-
-```text
-# mongod
-```
-
-in case of error `code:100` like this:
-
-```text
-2019-09-05T14:15:31.600+0200 I STORAGE  [main] Max cache overflow file size custom option: 0
-2019-09-05T14:15:31.602+0200 I CONTROL  [main] Automatically disabling TLS 1.0, to force-enable TLS 1.0 specify --sslDisabledProtocols 'none'
-...
-2019-09-05T14:15:31.606+0200 I STORAGE  [initandlisten] exception in initAndListen: NonExistentPath: Data directory /data/db not found., terminating
-...
-2019-09-05T14:15:31.606+0200 I CONTROL  [initandlisten] shutting down with code:100
-```
-
-create directory for mongo storage:
+Create default storage for mongo:
 
 ```text
 # mkdir -p /data/db
+```
+
+try to run mongo
+
+```text
+# mongod
 ```
 
 Successfull output should looks similar to output below:
@@ -545,26 +283,553 @@ Successfull output should looks similar to output below:
 2019-09-05T14:20:55.136+0200 I INDEX    [LogicalSessionCacheRefresh] build index done.  scanned 0 total records. 0 secs
 ```
 
-In second terminal, while `mongod` is running, using `mongo admin` create users and create database for *n6* data:
+Terminate (Ctrl + C) and start MongoDB with `systemd`:
 
 ```text
-# mongo admin
+# systemctl start mongod
+# systemctl status mongod
+● mongod.service - MongoDB Database Server
+   Loaded: loaded (/lib/systemd/system/mongod.service; disabled; vendor preset: enabled
+   Active: active (running) since Tue 2020-01-14 18:12:21 CET; 1min 22s ago
+     Docs: https://docs.mongodb.org/manual
+ Main PID: 21281 (mongod)
+   Memory: 81.6M
+   CGroup: /system.slice/mongod.service
+           └─21281 /usr/bin/mongod --config /etc/mongod.conf
+
+Jan 14 18:12:21 debian systemd[1]: Started MongoDB Database Server.
+``` 
+
+Check if you are able to connect to mongo console:
+
+```text
+# mongo
+MongoDB shell version v4.0.14
+connecting to: mongodb://127.0.0.1:27017/?gssapiServiceName=mongodb
+Implicit session: session { "id" : UUID("eeb1d020-955c-4b74-9c00-729c0da188f9") }
+MongoDB server version: 4.2.2
+WARNING: shell and server versions do not match
+Server has startup warnings: 
+....
+>
 ```
 
-Copy paste `sql` queries below:
+
+## Apache Installation
+
+_N6_ uses apache as reverse proxy for services like `N6RestAPI` or `N6AdminPanel`
+and as http server for `N6Portal`.
+
+```text
+# apt-get install apache2 libapache2-mod-wsgi
+```
+
+Check if `apache2` is started with `systemd`: 
+
+```text
+# systemctl status apache2
+● apache2.service - The Apache HTTP Server
+   Loaded: loaded (/lib/systemd/system/apache2.service; enabled; vendor preset: enabled)
+   Active: active (running) since Tue 2020-01-14 18:07:49 CET; 27min ago
+     Docs: https://httpd.apache.org/docs/2.4/
+ Main PID: 20852 (apache2)
+    Tasks: 55 (limit: 4689)
+   Memory: 13.7M
+   CGroup: /system.slice/apache2.service
+           ├─20852 /usr/sbin/apache2 -k start
+           ├─20854 /usr/sbin/apache2 -k start
+           └─20855 /usr/sbin/apache2 -k start
+
+Jan 14 18:07:49 debian systemd[1]: Starting The Apache HTTP Server...
+Jan 14 18:07:49 debian apachectl[20848]: AH00558: apache2: Could not reliably determine the server's fully qualified domain name, using 127.0.1.1. Set the 'ServerName' directive globally to suppress this message
+Jan 14 18:07:49 debian systemd[1]: Started The Apache HTTP Server.
+```
+
+While `apache2` running, enable required to run `n6` modules:
+
+Enable modules:
+
+```text
+# /usr/sbin/a2enmod ssl
+...
+Enabling module socache_shmcb.
+Enabling module ssl.
+```
+
+```text
+# /usr/sbin/a2enmod rewrite
+...
+Enabling module rewrite.
+```
+
+To run modules you need to restart `apache2`
+
+```text
+# systemctl restart apache2
+```
+
+## N6 Installation
+
+### Debian packages installation
+
+```text
+# apt-get update
+# apt-get install \
+    build-essential \
+    curl \
+    default-libmysqlclient-dev \
+    iputils-ping \
+    ldap-utils \
+    libapache2-mod-wsgi \
+    libattr1-dev \
+    libcurl4-openssl-dev \
+    libffi-dev \
+    libfuse-dev \
+    libgeoip1 \
+    libldap2-dev \
+    libsasl2-dev \
+    libssl-dev \
+    libxml2-dev \
+    libxslt1-dev \
+    libyajl2 \
+    nodejs \
+    npm \
+    pkg-config \
+    python \
+    python2.7-dev \
+    python-ldap \
+    python-mysqldb \
+    python-pastedeploy \
+    python-pip \
+    python-pycurl \
+    python-setuptools \
+    python-virtualenv \
+    rsyslog \
+    ssh \
+    sudo \
+    supervisor \
+    swig \
+    wget
+# apt-get clean
+```
+
+> Note: Add the "contrib" repository in `/etc/apt/sources.list` if needed.
+
+### Create user _Dataman_
+
+_n6_ is forcing you to use his user called `dataman`. First create group for him:
+
+```text
+# /usr/sbin/groupadd dataman
+```
+
+We should keep `n6` repository in _dataman_ home. User should have access to `apache` files.
+
+```text
+# /usr/sbin/useradd -rm \
+    -d /home/dataman \
+    -s /bin/bash \
+    -p '' \
+    -g dataman \
+    -G www-data \
+    dataman
+```
+
+### Installation N6 modules
+
+With commands below change shell user to _dataman_
+
+```text
+# apt-get install git
+# su - dataman
+```
+
+Logged as user _dataman_ clone the *n6* git repository to `/home/dataman/n6`:
+
+```bash
+$ git clone https://github.com/CERT-Polska/n6.git n6
+```
+
+#### *Virtualenv* initialization
+
+Create and activate a Python *virtualenv* called `env`:
+
+```bash
+$ virtualenv env
+$ source env/bin/activate
+(env)$
+```
+
+#### Installation *n6* modules
+
+For typical installation type in cloned `n6` directory:
+
+```bash
+(env)$ cd n6
+(env)$ python do_setup.py N6Lib N6Core N6SDK N6RestApi N6Portal N6AdminPanel
+```
+
+##### [ERROR] Python package installation `mysql-python` failed
+
+There might be an issue with python package `mysql-python` while installing `N6Lib`.
+
+See more at [defectDojo issue 407](https://github.com/DefectDojo/django-DefectDojo/issues/407)
+
+Quick command to resolve (as root):
+
+`# sed '/st_mysql_options options;/a unsigned int reconnect;' /usr/include/mysql/mysql.h -i.bkp`
+
+After suucessful installation try autocomplete in bash n6 components.
+
+```bash
+(env)$ n6  # <- try the TAB key directly after typing "n6" to see autocompletion
+```
+
+### Certificates
+
+It is recommended to encrypt communication between *n6* and other tools and to
+provide passwordless authentication. We need to create x509 certificates. Here 
+we use the provided bash script, `generate_certs.sh`, to generate
+the CA and one *server+client* certificate:
+
+```bash
+(env)$ mkdir -p ~/certs/{user,rabbitmq}
+(env)$ cp /home/dataman/n6/etc/ssl/generate_certs.sh ~/certs/
+(env)$ cp /home/dataman/n6/etc/ssl/openssl.cnf ~/certs/
+(env)$ cd /home/dataman/certs
+```
+
+Just before run, edit file `generate_certs.sh` and find following lines and
+edit to your needs:
+
+```text
+CN=login@example.com
+ORG=example.com
+```
+
+### Configuration
+
+To create configuration files required for `N6Core` components to work, run the command:
+
+```bash
+(env)$ n6config
+Copy sample configuration files to the system? [Y/n]
+Y
+No write access to '/etc/n6'. Write to '/home/dataman/.n6' instead? [Y/n]
+Y
+Success.
+```
+
+The configuration files should be created in `/home/dataman/.n6`.
+
+```text
+(env)$ ls /home/dataman/.n6/
+00_global.conf  05_enrich.conf  07_comparator.conf  09_manage.conf
+23_filter.conf  70_badips.conf  70_greensnow.conf  70_packetmail.conf
+70_zone_h.conf  02_archiveraw.conf  07_aggregator.conf  09_auth_db.conf
+21_recorder.conf  70_abuse_ch.conf  70_dns_bh.conf  70_misp.conf  70_spam404.conf
+logging.conf
+```
+
+#### Logging
+
+Let's adjust logging configuration in `/home/dataman/.n6/logging.conf`
+
+The simplest configuration would be:
+
+```ini
+[loggers]
+keys = root
+
+[handlers]
+keys = syslog, stream
+
+[formatters]
+keys = n6_syslog_handler, standard
+
+[logger_root]
+level = INFO
+handlers = syslog, stream
+
+[handler_stream]
+class = StreamHandler
+level = INFO
+formatter = standard
+args = (sys.stdout,)
+
+[handler_syslog]
+class = n6lib.log_helpers.N6SysLogHandler
+level = WARNING
+formatter = n6_syslog_handler
+args = ('/dev/log',)
+
+[formatter_standard]
+format = n6: %(levelname) -10s %(asctime)s %(name) -25s in %(funcName)s() (#%(lineno)d): %(message)s
+
+[formatter_n6_syslog_handler]
+format = n6: %(levelname) -10s %(asctime)s %(script_basename)s, %(name)s in %(funcName)s() (#%(lineno)d): %(message)s
+class = n6lib.log_helpers.NoTracebackCutFormatter
+```
+
+
+#### Enricher
+
+Edit `.n6/05_enrich.conf` to set proper recursive resolver. Remove comments if needed.
+
+```ini
+[enrich]
+dnshost=8.8.8.8
+dnsport=53
+geoippath= ; /home/dataman/yourgeoip.db
+asndatabasefilename= ; /home/dataman/yourgeoip.db
+citydatabasefilename= ; /home/dataman/yourgeoip.db
+excluded_ips= ; 0.0.0.0, 127.0.0.1
+```
+
+#### N6 Configuration for RabbitMQ
+
+Configuration *n6* for `rabbitmq` you can find in following files:
+- `/home/dataman/.n6/00_global.conf` 
+
+In file `00_global.conf` change `port=5671` to `port=5672`. 
+
+Let's try run one `n6` parser!
+
+```bash
+(env)$ n6parser_spam404
+n6: INFO       2020-01-16 12:31:17,313 UTC n6lib.log_helpers         in configure_logging() (#133): logging configuration loaded from '/home/dataman/.n6/logging.conf'
+n6: INFO       2020-01-16 12:31:17,316 UTC n6lib.config              in _load_n6_config_files() (#1042): Config files read properly: "/home/dataman/.n6/00_global.conf", "/home/dataman/.n6/02_archiveraw.conf", "/home/dataman/.n6/05_enrich.conf", "/home/dataman/.n6/07_aggregator.conf", "/home/dataman/.n6/07_comparator.conf", "/home/dataman/.n6/09_auth_db.conf", "/home/dataman/.n6/09_manage.conf", "/home/dataman/.n6/21_recorder.conf", "/home/dataman/.n6/23_filter.conf", "/home/dataman/.n6/70_abuse_ch.conf", "/home/dataman/.n6/70_badips.conf", "/home/dataman/.n6/70_dns_bh.conf", "/home/dataman/.n6/70_greensnow.conf", "/home/dataman/.n6/70_misp.conf", "/home/dataman/.n6/70_packetmail.conf", "/home/dataman/.n6/70_spam404.conf", "/home/dataman/.n6/70_zone_h.conf"
+n6: INFO       2020-01-16 12:31:17,319 UTC n6.base.queue             in connect() (#459): Connecting to localhost
+n6: INFO       2020-01-16 12:31:17,320 UTC pika.adapters.base_connection in _create_and_connect_to_socket() (#212): Connecting to ::1:5672
+n6: INFO       2020-01-16 12:31:17,324 UTC n6.base.queue             in on_connection_open() (#492): Connection opened
+n6: INFO       2020-01-16 12:31:17,343 UTC n6.base.queue             in open_channels() (#537): Creating new channels
+```
+
+Notice a last lines of this log. _N6Parser_ created channels, so it means _n6_ component
+is connected with _rabbitmq_ server. Login to `rabbitmq-server` with browser
+to `http://localhost:15672` and check tab `queues`. There should be new entry:
+
+```text
+spam404-com.scam-list
+```
+
+You can close parser with `ctrl+c`. Parser will gracefully close connection and exit.
+
+
+### N6 Configuration for MysqlDB
+
+Mysql setup config you can find at `/etc/mysql/my.cnf`. N6 provides his config
+file located at `n6/etc/sql/mariadb.cnf`. Override (as root) this file and
+restart database:
+
+```text
+# cp /home/dataman/n6/etc/mysql/conf.d/mariadb.cnf /etc/mysql/my.cnf
+# systemctl restart mariadb
+```
+
+First of remove plugins from user
+
+```text
+# mysql -p -u root -e 'update mysql.user set plugin=" " where User="root";flush privileges;'
+```
+
+**Adjust *n6* configuration files:**
+
+Edit as user `dataman` file `/home/dataman/.n6/21_recorder.conf`
+
+```ini
+[recorder]
+uri = mysql://root:yourMysqlPassword@localhost/n6?unix_socket=/var/run/mysqld/mysqld.sock&charset=utf8&use_unicode = 1
+echo = 0
+wait_timeout = 28800
+```
+
+and do the same in `/home/dataman/.n6/09_auth_db.conf`:
+
+```ini
+[auth_db]
+url = mysql://root:yourMysqlPassword@localhost/auth_db
+```
+
+(Note: here it is `url`, not `uri` as above.)
+
+SQL files placed under `n6/etc/mysql/initdb` will create tables `events` and `client_to_event`
+in database `n6`.
+
+```bash
+(env)$ mysql -p -u root < /home/dataman/n6/etc/mysql/initdb/1_create_tables.sql
+```
+
+Before run `n6/etc/mysql/initdb/2_create_indexes.sql` edit this file and change
+following line:
+
+> CREATE INDEX idx_event_url ON n6.event (url(**2048**));
+
+to
+
+> CREATE INDEX idx_event_url ON n6.event (url(**1024**));
+
+It's known bug and will be fixed in next release!
+
+```bash
+(env)$ mysql -p -u root < /home/dataman/n6/etc/mysql/initdb/2_create_indexes.sql
+```
+
+Tables for authentication will be created using _n6_ script `n6create_and_initialize_auth_db`.
+
+```bash
+(env)$ n6create_and_initialize_auth_db -D
+* Dropping auth database if it exists...
+* Creating new auth database...
+* Creating new auth database tables...
+* Inserting `criteria_category` records...
+  * CriteriaCategory "amplifier"
+  * CriteriaCategory "bots"
+  * CriteriaCategory "backdoor"
+  * CriteriaCategory "cnc"
+  * CriteriaCategory "deface"
+  * CriteriaCategory "dns-query"
+  * CriteriaCategory "dos-attacker"
+  * CriteriaCategory "dos-victim"
+  * CriteriaCategory "flow"
+  * CriteriaCategory "flow-anomaly"
+  * CriteriaCategory "fraud"
+  * CriteriaCategory "leak"
+  * CriteriaCategory "malurl"
+  * CriteriaCategory "malware-action"
+  * CriteriaCategory "other"
+  * CriteriaCategory "phish"
+  * CriteriaCategory "proxy"
+  * CriteriaCategory "sandbox-url"
+  * CriteriaCategory "scam"
+  * CriteriaCategory "scanning"
+  * CriteriaCategory "server-exploit"
+  * CriteriaCategory "spam"
+  * CriteriaCategory "spam-url"
+  * CriteriaCategory "tor"
+  * CriteriaCategory "vulnerable"
+  * CriteriaCategory "webinject"
+* Done.
+```
+
+**Warning: Flag `-D` removes auth tables!**
+
+Add the "super-user" organization (with one user) and some other basic data to the auth database:
+
+```bash
+(env)$ n6populate_auth_db -F -i -t -s example.com login@example.com
+Please, type in the password for the new user who will beidentified by organization id "example.com" and user login "login@example.com":
+* Creating records...
+Source "abuse-ch.spyeye-doms"
+Source "abuse-ch.spyeye-ips"
+Source "abuse-ch.zeus-doms"
+
+...
+Subsource "general access to packetmail-net.others-list"
+Subsource "general access to spam404-com.scam-list"
+Subsource "general access to zoneh.rss"
+Org "example.com"
+User "login@example.com"
+* Done.
+```
+
+**IMPORTANT:**
+
+Whenever you ran this line:
+
+```bash
+$ mysql -p -u root < /home/dataman/n6/etc/mysql/initdb/1_create_tables.sql
+```
+
+to reset database state, you need to examine following commands again:
+
+```bash
+(env)$ n6initialize_auth_db
+(env)$ n6populate_auth_db -F -i -t -s example.com login@example.com
+```
+
+**IMPORTANT:**
+
+* ORG_ID (here: `example.com`) must match the `O=` field in the user's client
+certificate used for certificate-based  authentication to *n6* REST API and *n6* Portal.
+* USER_LOGIN (here: `login@example.com`) must match the `CN=` field in the
+user's client certificate used for certificate-based authentication to *n6* REST API and *n6* Portal.
+
+
+### Create User Certificates
+
+It is recommended to encrypt communication between *n6* and other tools and to
+provide passwordless authentication. We need to create x509 certificates. Here 
+we use the provided bash script, `generate_certs.sh`, to generate
+the CA and one *server+client* certificate:
+
+```text
+(env)$ mkdir ~/certs
+(env)$ cp /home/dataman/n6/etc/ssl/generate_certs.sh certs/
+(env)$ cp /home/dataman/n6/etc/ssl/openssl.cnf certs/
+(env)$ cd /home/dataman/certs
+```
+
+Just before run, edit file `generate_certs.sh` and find and edit following lines:
+
+```text
+CN=login@example.com
+ORG=example.com
+```
+
+**Important: Values `CN` and `ORG` must be same as added by `n6populate_auth_db` user and organization!**
+
+```text
+(env)$ sed -i 's/sha1/sha256/' openssl.cnf
+(env)$ ./generate_certs.sh
++ DAYS=1365
++ CN=login@example.com
++ ORG=example.com
+...
+Signature ok
+The Subject's Distinguished Name is as follows
+commonName            :ASN.1 12:'login@example.com'
+organizationName      :ASN.1 12:'example.com'
+Certificate is to be certified until May 18 10:35:10 2023 GMT (1365 days)
+
+Write out database with 1 new entries
+Data Base Updated
+```
+
+Script should generate some files. Most important are: 
+* _cert.pem_
+* _key.pem_
+* _N6-CA/cacert.pem_
+
+Generated files we will use to make some requests to `N6RestAPI`. To authenticate
+to `N6Portal` we need to convert just generated certificate to _p12_ and import to browser.
+
+```bash
+$(env)$ openssl pkcs12 -export -out ImportMetoWebBrowser.p12 -in cert.pem -inkey key.pem
+```
+
+and using your favourite browser import file `ImportMetoWebBrowser.p12`.
+
+
+### N6 Configuration for MongoDB
+
+Before start, be sure that `mongod` is running:
+
+```text
+# systemctl status mongod
+```
+
+Using `mongo` create users and create database for *n6* data. 
+
+```text
+# mongo
+```
+
+Copy paste content of file `n6/etc/mongo/initdb/create_users.js` queries below:
 
 ```sql
 use n6;
-db.createUser({
-  user: "admin",
-  pwd: "password",
-  "roles": [
-    {
-      "role": "dbOwner",
-      "db": "n6"
-    },
-  ]
-});
+<paste content of file>
 ```
 
 **Adjust mongodb file configuration** `/etc/mongod.conf`
@@ -588,15 +853,16 @@ security:
   authorization: enabled
 ```
 
-Restart mongodb server. To run `mongod` on system startup you need to enable him on `systemctl`
+Restart mongodb server. To run `mongod` on system startup you need to create
+symlink on `systemd`
 
 ```text
-# systemctl enable mongod.service
+# systemctl enable mongod
 Created symlink /etc/systemd/system/multi-user.target.wants/mongod.service → /lib/systemd/system/mongod.service.
-# systemctl start mongod.service
+# systemctl restart mongod
 ```
 
-You can check status of `mongodb` in a few ways:
+Can check status of `mongodb`:
 
 ```text
 # systemctl status mongod
@@ -610,8 +876,6 @@ You can check status of `mongodb` in a few ways:
            └─12803 /usr/bin/mongod --config /etc/mongod.conf
 ```
 
-### Archiver configuration
-
 **Adjust the *n6* Archiver configuration** `/home/dataman/.n6/02_archiveraw.conf`
 
 ```ini
@@ -624,48 +888,71 @@ count_try_connection=1000
 uri = mongodb://admin:password@%(mongohost)s:%(mongoport)s/?authSource=n6&authMechanism=SCRAM-SHA-1
 ```
 
-## Apache
+Let's test it! For this step we need configured _rabbitmq-server_ and _mongodb_.
+In terminal run (as dataman) some n6 collector:
 
-```text
-# apt-get install apache2 libapache2-mod-wsgi
+```bash
+(env)$ n6collector_abusechsslblacklist
 ```
+
+Collector should collect data, send gathered data to _rabbitmq_ and exit. Note
+that in _rabbitmq_ management panel in queue `dba` there should at least one message.
+Component `n6archiveraw` consume's messages from queue `dba` and archive them in
+database `mongodb`.
+
+```bash
+(env)$ n6archiveraw
+```
+
+Process `n6archiveraw` stops on `ctrl+c` or `SIGTERM` signal. Wait a few seconds.
+All messages from queue `dba` should be consumed by `n6archiveraw`.
+
+There should be logs similar to below:
+
+```bash
+n6: INFO 2020-01-16 16:53:21,973 UTC pika.adapters.base_connection in _create_and_connect_to_socket() (#212): Connecting to ::1:5672
+n6: INFO 2020-01-16 16:53:21,976 UTC n6.base.queue             in on_connection_open() (#492): Connection opened
+n6: INFO 2020-01-16 16:53:21,976 UTC n6.base.queue             in open_channels() (#537): Creating new channels
+n6: INFO 2020-01-16 16:53:22,436 UTC n6.archiver.archive_raw   in create_indexes() (#366): Create indexes: 'rid' on collection: u'abuse-ch.ssl-blacklist.201902.files'
+n6: INFO 2020-01-16 16:53:22,534 UTC n6.archiver.archive_raw   in create_indexes() (#366): Create indexes: 'md5' on collection: u'abuse-ch.ssl-blacklist.201902.files'
+```
+
+Check mongo database
+
+```bash
+# mongo -u admin -p password --authenticationDatabase n6
+> use n6;
+> db.getCollectionNames()
+[
+    "abuse-ch.ssl-blacklist.201902.chunks",
+    "abuse-ch.ssl-blacklist.201902.files",
+]
+> db.getCollection('abuse-ch.ssl-blacklist.201902.files').find()
+{ "_id" : ObjectId("5e2095026e95522c7f86929c"), "received" : ISODate("2020-01-16T16:47:08Z"), "contentType" : "text/csv", "chunkSize" : 261120, "length" : 219846, "uploadDate" : ISODate("2020-01-16T16:53:22.655Z"), "http_last_modified" : "2020-01-11 14:00:00", "rid" : "8173d72f6d69142ceaa9cfa9ae908506", "md5" : "3a22aff3d9a3099f509d4cec45fe72ea" }
+```
+
+If you see similar output like above, then `n6archiveraw`, `mongodb`, `rabbitmq-server`
+works as expected!
+
+
+### N6 Configuration for Apache
 
 Adjust some details:
 
 ```text
-# usermod -a -G dataman www-data
-# mkdir /home/dataman/n6-env/.python-eggs
-# chown dataman:www-data /home/dataman/n6-env/.python-eggs
+# /usr/sbin/usermod -a -G dataman www-data
+# mkdir /home/dataman/env/.python-eggs
+# chown dataman:www-data /home/dataman/env/.python-eggs
+# cp /home/dataman/n6/etc/apache2/n6-api.conf /etc/apache2/sites-available/
 # chown -R www-data:www-data /etc/apache2/sites-available/n6-api.conf
-# chmod 775 /home/dataman/n6-env/.python-eggs
+# chmod 775 /home/dataman/env/.python-eggs
 # chmod 777 /home/dataman/n6/N6RestApi/production.ini
 ```
 
-Enable modules:
 
-```text
-# a2enmod ssl
-Considering dependency setenvif for ssl:
-Module setenvif already enabled
-Considering dependency mime for ssl:
-Module mime already enabled
-Considering dependency socache_shmcb for ssl:
-Enabling module socache_shmcb.
-Enabling module ssl.
-See /usr/share/doc/apache2/README.Debian.gz on how to configure SSL and create self-signed certificates.
-To activate the new configuration, you need to run:
-  systemctl restart apache2
+### *n6* REST API
 
-# a2enmod wsgi
-Module wsgi already enabled
-# apache2ctl configtest
-Syntax OK
-# systemctl restart apache2
-```
-
-## *n6* REST API
-
-In `n6/N6RestApi/n6-api.wsgi` place the following content:
+As user _dataman_ place the following content in file `n6/N6RestApi/n6-api.wsgi`:
 
 ```text
 from pyramid.paster import get_app, setup_logging
@@ -681,45 +968,61 @@ sqlalchemy.url = mysql://root:password@localhost/n6
 auth_db.url = mysql://root:password@localhost/auth_db
 ```
 
-Generate certs for your site as user `dataman`
+Generate certs for your site as user _dataman_
 
 > Note: you can change your site name to other name. Line below will generate certs for site named `example.com`
 
 ```bash
-mkdir -p ~/rest-api/{certs,conf}
-cp ~/n6/etc/ssl/* ~/rest-api/certs
-cp ~/n6/etc/apache2/n6-api.conf ~/rest-api/conf
-cd ~/rest-api/certs
-sed -i 's/CN=login@example.com/CN=example.com/' generate_certs.sh
-./generate_certs.sh
-cd ~/rest-api/conf
-sed -i 's/certs/rest-api\/certs/' n6-api.conf
+(env)$ mkdir -p ~/n6/N6RestApi/{certs,conf}
+(env)$ cp -r ~/n6/etc/ssl/* ~/n6/N6RestApi/certs
+(env)$ cp ~/n6/etc/apache2/n6-api.conf ~/n6/N6RestApi/conf
+(env)$ cd ~/n6/N6RestApi/certs
+(env)$ sed -i 's/CN=login@example.com/CN=example.com/' generate_certs.sh
+(env)$ sed -i 's/sha1/sha256/' openssl.cnf
+(env)$ ./generate_certs.sh
+(env)$ cd ~/n6/N6RestApi/conf
+(env)$ sed -i 's/certs/n6\/N6RestApi\/certs/' n6-api.conf
 ```
 
-Edit file `/home/dataman/rest-api/conf/n6-api.conf` and append line:
+Edit file `/home/dataman/n6/N6RestApi/conf/n6-api.conf` and append line:
 
 ```text
 <VirtualHost *:4443>
     ServerAdmin admin@localhost
     ServerName example.com  # append this line. Here should be your site name
+...
+    # change 'n6-env' to 'env' in both lines
+    python-path=/home/dataman/n6-env/lib/python2.7/site-packages \
+    python-eggs=/home/dataman/n6-env/.python-eggs
 ```
 
-Copy the Apache2 config from `/home/dataman/rest-api/conf/n6-api.conf` to `/etc/apache2/sites-available/n6-api.conf`.
+Also set your _servername_ in `etc/apache2/apache2.conf`
+
+```bash
+# echo 'ServerName example.com' >> /etc/apache2/apache2.conf
+```
+
+Copy (as root) the Apache2 config from `/home/dataman/n6/N6RestApi/conf/n6-api.conf`
+to `/etc/apache2/sites-available/n6-api.conf`.
 
 Enable the site:
 
 ```bash
-a2ensite n6-api
-systemctl restart apache2
+# a2ensite n6-api
+# systemctl restart apache2
 ```
 
 **Usage**
 
+**Note**: to run this step you need certs from this section [Create User Certificates](#create-user-certificates)
+and created user in database - from section [N6 Configuration for MysqlDB](#n6-configuration-for-mysqldb)
+
 ```bash
-curl --cert cert.pem --key key.pem -k 'https://localhost:4443/search/events.json?time.min=2015-01-01T00:00:00'
+(env)$ cd ~/certs
+(env)$ curl --cert cert.pem --key key.pem -k 'https://localhost:4443/search/events.json?time.min=2015-01-01T00:00:00'
 ```
 
-## *n6* Portal
+### *n6* Portal
 
 Install npm:
 
@@ -742,18 +1045,14 @@ Edit the config file `n6/N6Portal/gui/src/config/config.json` and set the locati
 }
 ```
 
-Install dependencies:
+Install dependencies and build GUI application:
 
 ```bash
-(n6-env)$ cd n6/N6Portal/gui
-(n6-env)$ npm install
+(env)$ cd n6/N6Portal/gui
+(env)$ npm install
+(env)$ npm run build
 ```
 
-Build the GUI application:
-
-```bash
-(n6-env)$ npm run build
-```
 
 In `n6/N6Portal/n6-portal.wsgi` place the following content:
 
@@ -784,7 +1083,7 @@ Enable the `rewrite` module and the site:
 
 The *n6* Portal should be accessible via `https://server_IP_or_FQDN/` (where `server_IP_or_FQDN` is the address of your Apache server).
 
-## *n6* Admin Panel
+### *n6* Admin Panel
 
 Create the *n6* Admin Panel configuration files, making them accessible for the `www-data` user:
 
@@ -827,7 +1126,7 @@ The *n6* Admin Panel should be accessible via `https://server_IP_or_FQDN:4444/` 
 
 **WARNING:** In this Admin Panel configuration there is no authentication! (So, especially, do not expose the site publicly!)
 
-## Supervisor
+### Supervisor
 
 Supervisor is a system for controlling process state under UNIX, useful to manage `N6Core` components.
 
@@ -844,7 +1143,7 @@ Setup config in `/etc/supervisor/supervisord.conf`. Config example is in `n6/etc
 Create dirs for configs and logs:
 
 ```text
-(n6-env)$ mkdir -p /home/dataman/supervisor/log /home/dataman/supervisor/programs
+(env)$ mkdir -p /home/dataman/supervisor/log /home/dataman/supervisor/programs
 ```
 
 Restart supervisord:
@@ -856,11 +1155,11 @@ Restart supervisord:
 Generate supervisor configs:
 
 ```bash
-(n6-env)$ cd ~/n6/etc/supervisord/
-(n6-env)$ python get_parsers_conf.py
+(env)$ cd ~/n6/etc/supervisord/
+(env)$ python get_parsers_conf.py
 ```
 
-If you install *n6* in different virtualenv than recommended (i.e., other than `n6-env`) you have to make changes in all of the files in `n6/etc/supervisord/programs` with proper virtualenv PATH:
+If you install *n6* in different virtualenv than recommended (i.e., other than `env`) you have to make changes in all of the files in `n6/etc/supervisord/programs` with proper virtualenv PATH:
 
 ```bash
 command=/home/dataman/<ENV_NAME>/bin/{program_command}
@@ -870,13 +1169,13 @@ environment=PATH="/home/dataman/<ENV_NAME>/bin/"
 Copy configs to supervisor config dir:
 
 ```bash
-(n6-env)$ cp programs/*.conf ~/supervisor/programs/
+(env)$ cp programs/*.conf ~/supervisor/programs/
 ```
 
 Add reload configs:
 
 ```bash
-(n6-env)$ supervisorctl
+(env)$ supervisorctl
 supervisor> update
 n6aggregator: added process group
 n6archiveraw: added process group
@@ -921,14 +1220,14 @@ Default commands in `supervisorctl`:
 supervisorctl> help
 ```
 
-## Working with the *n6* pipeline
+### Working with the *n6* pipeline
 
 ![pipeline](pipeline.png)
 
 * Run some collector to check data flow:
 
 ```bash
-(n6-env)$ n6collector_spam404
+(env)$ n6collector_spam404
 ```
 
 * Login to the RabbitMQ web management panel to check message queues.
