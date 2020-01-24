@@ -169,19 +169,28 @@ Find `libjemalloc2` and update in config.
 -rw-r--r--  1 root root   646352 Feb 23  2019 libjemalloc.so.2
 ```
 
-edit `/etc/mysql/my.cnf` as follows
+edit `/etc/mysql/mariadb.conf.d/tokudb.cnf` as follows
 
 ```ini
 [mysqld_safe]
 malloc-lib= /usr/lib/x86_64-linux-gnu/libjemalloc.so.2
 ```
 
-restart as root mysqld and mariadb
+Check for _Transparent HugePage Support_. Should be disabled - option [never]
 
 ```text
-# systemctl restart mysqld
-# systemctl restart mariadb
+# cat /sys/kernel/mm/transparent_hugepage/enabled
+always madvise [never]
 ```
+
+You can disable them with:
+
+```text
+# echo never > /sys/kernel/mm/transparent_hugepage/enabled
+# echo never > /sys/kernel/mm/transparent_hugepage/defrag
+```
+
+check again. Restart your PC after that and check again.
 
 ### Init database directory
 
@@ -192,7 +201,7 @@ In this step we create database and system tables. Stop running database
 # systemctl stop mysqld
 ```
 
-Flag `-u` indicates user that `mysqld` will run as. 
+Flag `-u` indicates user that `mysql` will run as. 
 
 ```text
 # /usr/bin/mysql_install_db -u mysql
@@ -213,6 +222,23 @@ Start again database:
 # systemctl start mariadb
 ```
 
+Check you have access to database:
+
+```text
+# mysql -u root -p<your_password>
+```
+
+Check plugin `tokudb` is active from mysql shell:
+
+```text
+> show plugins;
+TokuDB
+TokuDB_user_data
+TokuDB_user_data_exact
+TokuDB_file_map
+TokuDB_fractal_tree_info
+TokuDB_fractal_tree_block_map
+```
 
 ## MongoDB Instalation
 
