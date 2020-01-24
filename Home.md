@@ -175,31 +175,6 @@ Consider joining MariaDB's strong and vibrant community:
 https://mariadb.org/get-involved/
 ```
 
-Start again database:
-
-```text
-# systemctl start mysqld
-# systemctl start mariadb
-```
-
-Check you have access to database:
-
-```text
-# mysql -u root -p<your_password>
-```
-
-Check plugin `tokudb` is active from mysql shell:
-
-```text
-> show plugins;
-TokuDB
-TokuDB_user_data
-TokuDB_user_data_exact
-TokuDB_file_map
-TokuDB_fractal_tree_info
-TokuDB_fractal_tree_block_map
-```
-
 
 #### [ERROR] TokuDB is not initialized because jemalloc is not loaded
 
@@ -244,6 +219,33 @@ Check again init mysql directory:
 ```text
 # LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2 /usr/bin/mysql_install_db -u mysql
 ```
+
+Start again database:
+
+```text
+# systemctl start mysqld
+# systemctl start mariadb
+```
+
+Check you have access to database:
+
+```text
+# mysql -u root -p<your_password>
+```
+
+Check plugin `tokudb` is active from mysql shell:
+
+```text
+> show plugins;
+...
+TokuDB
+TokuDB_user_data
+TokuDB_user_data_exact
+TokuDB_file_map
+TokuDB_fractal_tree_info
+TokuDB_fractal_tree_block_map
+```
+
 
 
 ## MongoDB Instalation
