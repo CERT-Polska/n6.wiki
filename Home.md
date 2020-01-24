@@ -152,46 +152,6 @@ running. Look for status, should be `active`.
 ```
 
 
-### [ERROR] TokuDB is not initialized because jemalloc is not loaded
-
-There is few solutions. Check for [Check for Transparent HugePage Support on Linux](https://mariadb.com/kb/en/library/installing-tokudb/#check-for-transparent-hugepage-support-on-linux) and this section [about libjemalloc](https://mariadb.com/kb/en/library/installing-tokudb/#libjemalloc).
-
-Ensure that you installed `libjemalloc`
-
-```text
-# apt-get install -y libjemalloc2
-```
-
-Find `libjemalloc2` and update in config.
-
-```text
-# ls -l /usr/lib/x86_64-linux-gnu/ | grep libjemalloc
--rw-r--r--  1 root root   646352 Feb 23  2019 libjemalloc.so.2
-```
-
-edit `/etc/mysql/mariadb.conf.d/tokudb.cnf` as follows
-
-```ini
-[mysqld_safe]
-malloc-lib= /usr/lib/x86_64-linux-gnu/libjemalloc.so.2
-```
-
-Check for _Transparent HugePage Support_. Should be disabled - option [never]
-
-```text
-# cat /sys/kernel/mm/transparent_hugepage/enabled
-always madvise [never]
-```
-
-You can disable them with:
-
-```text
-# echo never > /sys/kernel/mm/transparent_hugepage/enabled
-# echo never > /sys/kernel/mm/transparent_hugepage/defrag
-```
-
-check again. Restart your PC after that and check again.
-
 ### Init database directory
 
 In this step we create database and system tables. Stop running database
@@ -239,6 +199,52 @@ TokuDB_file_map
 TokuDB_fractal_tree_info
 TokuDB_fractal_tree_block_map
 ```
+
+
+#### [ERROR] TokuDB is not initialized because jemalloc is not loaded
+
+There is few solutions. Check for [Check for Transparent HugePage Support on Linux](https://mariadb.com/kb/en/library/installing-tokudb/#check-for-transparent-hugepage-support-on-linux) and this section [about libjemalloc](https://mariadb.com/kb/en/library/installing-tokudb/#libjemalloc).
+
+Ensure that you installed `libjemalloc`
+
+```text
+# apt-get install -y libjemalloc2
+```
+
+Find `libjemalloc2` and update in config.
+
+```text
+# ls -l /usr/lib/x86_64-linux-gnu/ | grep libjemalloc
+-rw-r--r--  1 root root   646352 Feb 23  2019 libjemalloc.so.2
+```
+
+edit `/etc/mysql/mariadb.conf.d/tokudb.cnf` as follows
+
+```ini
+[mysqld_safe]
+malloc-lib= /usr/lib/x86_64-linux-gnu/libjemalloc.so.2
+```
+
+Check for _Transparent HugePage Support_. Should be disabled - option [never]
+
+```text
+# cat /sys/kernel/mm/transparent_hugepage/enabled
+always madvise [never]
+```
+
+You can disable them with:
+
+```text
+# echo never > /sys/kernel/mm/transparent_hugepage/enabled
+# echo never > /sys/kernel/mm/transparent_hugepage/defrag
+```
+
+Check again init mysql directory:
+
+```text
+# LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2 /usr/bin/mysql_install_db -u mysql
+```
+
 
 ## MongoDB Instalation
 
