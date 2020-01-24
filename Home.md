@@ -485,27 +485,6 @@ After suucessful installation try autocomplete in bash n6 components.
 (env)$ n6  # <- try the TAB key directly after typing "n6" to see autocompletion
 ```
 
-### Certificates
-
-It is recommended to encrypt communication between *n6* and other tools and to
-provide passwordless authentication. We need to create x509 certificates. Here 
-we use the provided bash script, `generate_certs.sh`, to generate
-the CA and one *server+client* certificate:
-
-```bash
-(env)$ mkdir -p ~/certs/{user,rabbitmq}
-(env)$ cp /home/dataman/n6/etc/ssl/generate_certs.sh ~/certs/
-(env)$ cp /home/dataman/n6/etc/ssl/openssl.cnf ~/certs/
-(env)$ cd /home/dataman/certs
-```
-
-Just before run, edit file `generate_certs.sh` and find following lines and
-edit to your needs:
-
-```text
-CN=login@example.com
-ORG=example.com
-```
 
 ### Configuration
 
@@ -950,7 +929,72 @@ Adjust some details:
 ```
 
 
+### *n6* Admin Panel
+
+**Note**: to run this step you need created database *auth_db* - 
+from section [N6 Configuration for MysqlDB](#n6-configuration-for-mysqldb) and created
+certs from section [Create User Certificates](#create-user-certificates)
+
+Create the *n6* Admin Panel configuration files, making them accessible for the `www-data` user:
+
+```text
+(env)$ cp n6/N6AdminPanel/n6adminpanel/admin_panel.conf .n6
+(env)$ chmod -R 
+```
+
+Then, run the following command:
+
+```text
+(env)$ python -c 'import os, base64; print(base64.b64encode(os.urandom(16), b"-_").decode())'
+```
+
+...and set the resultant random string as the value of the `app_secret_key` option in the `[admin_panel]` section of the `/etc/n6/admin_panel.conf` configuration file:
+
+```ini
+[admin_panel]
+app_secret_key = HerePasteTheGeneratedRandomString
+```
+
+Copy (as root) the Apache2 config from `n6/etc/apache2/n6-adminpanel.conf` to `/etc/apache2/sites-available/n6-adminpanel.conf`.
+
+```text
+# cp /home/dataman/n6/etc/apache2/n6-adminpanel.conf /etc/apache2/sites-available/n6-adminpanel.conf
+```
+
+Copy (as root) also `logging.info` to `/etc/n6`:
+
+```text
+# mkdir -p /etc/n6
+# cp -R /home/dataman/.n6/ /etc/n6/
+```
+
+Edit file `/etc/apache2/sites-available/n6-adminpanel.conf` and adjust `env` path:
+
+```text
+    # change 'n6-env' to 'env' in both lines
+    python-path=/home/dataman/n6-env/lib/python2.7/site-packages \
+    python-eggs=/home/dataman/n6-env/.python-eggs
+```
+
+Then enable the site (as root):
+
+```bash
+# a2ensite n6-adminpanel
+# systemctl reload apache2
+```
+
+The *n6* Admin Panel should be accessible via `https://server_IP_or_FQDN:4444/` (where `server_IP_or_FQDN`
+is the address of your Apache server).
+
+**WARNING:** In this Admin Panel configuration there is no authentication! (So, especially, do not
+make this site public!)
+
+
 ### *n6* REST API
+
+**Note**: to run this step you need created database *auth_db* - 
+from section [N6 Configuration for MysqlDB](#n6-configuration-for-mysqldb) and created
+certs from section [Create User Certificates](#create-user-certificates)
 
 As user _dataman_ place the following content in file `n6/N6RestApi/n6-api.wsgi`:
 
@@ -970,40 +1014,31 @@ auth_db.url = mysql://root:password@localhost/auth_db
 
 Generate certs for your site as user _dataman_
 
-> Note: you can change your site name to other name. Line below will generate certs for site named `example.com`
+Copy (as root) the Apache2 config from `/home/dataman/n6/N6RestApi/conf/n6-api.conf`
+to `/etc/apache2/sites-available/n6-api.conf`.
 
-```bash
-(env)$ mkdir -p ~/n6/N6RestApi/{certs,conf}
-(env)$ cp -r ~/n6/etc/ssl/* ~/n6/N6RestApi/certs
-(env)$ cp ~/n6/etc/apache2/n6-api.conf ~/n6/N6RestApi/conf
-(env)$ cd ~/n6/N6RestApi/certs
-(env)$ sed -i 's/CN=login@example.com/CN=example.com/' generate_certs.sh
-(env)$ sed -i 's/sha1/sha256/' openssl.cnf
-(env)$ ./generate_certs.sh
-(env)$ cd ~/n6/N6RestApi/conf
-(env)$ sed -i 's/certs/n6\/N6RestApi\/certs/' n6-api.conf
-```
-
-Edit file `/home/dataman/n6/N6RestApi/conf/n6-api.conf` and append line:
+Edit file `/etc/apache2/sites-available/n6-api.conf` and append line:
 
 ```text
 <VirtualHost *:4443>
     ServerAdmin admin@localhost
-    ServerName example.com  # append this line. Here should be your site name
+    ServerName localhost  # add this line. Here should be your site name
 ...
     # change 'n6-env' to 'env' in both lines
-    python-path=/home/dataman/n6-env/lib/python2.7/site-packages \
-    python-eggs=/home/dataman/n6-env/.python-eggs
+    python-path=/home/dataman/env/lib/python2.7/site-packages \
+    python-eggs=/home/dataman/env/.python-eggs
+...
+    # change certs path to generated certs from previous section
+    SSLCertificateFile    /home/dataman/certs/cert.pem
+    SSLCertificateKeyFile /home/dataman/certs/key.pem
+    SSLCACertificateFile /home/dataman/certs/n6-CA/cacert.pem
 ```
 
 Also set your _servername_ in `etc/apache2/apache2.conf`
 
 ```bash
-# echo 'ServerName example.com' >> /etc/apache2/apache2.conf
+# echo 'ServerName localhost' >> /etc/apache2/apache2.conf
 ```
-
-Copy (as root) the Apache2 config from `/home/dataman/n6/N6RestApi/conf/n6-api.conf`
-to `/etc/apache2/sites-available/n6-api.conf`.
 
 Enable the site:
 
@@ -1014,13 +1049,15 @@ Enable the site:
 
 **Usage**
 
-**Note**: to run this step you need certs from this section [Create User Certificates](#create-user-certificates)
-and created user in database - from section [N6 Configuration for MysqlDB](#n6-configuration-for-mysqldb)
-
 ```bash
 (env)$ cd ~/certs
 (env)$ curl --cert cert.pem --key key.pem -k 'https://localhost:4443/search/events.json?time.min=2015-01-01T00:00:00'
+[
+]
 ```
+
+This response means database with `events` is empty. 
+
 
 ### *n6* Portal
 
@@ -1035,7 +1072,7 @@ Edit the config file `n6/N6Portal/gui/src/config/config.json` and set the locati
 
 ```json
 {
-    "baseURL": "https://localhost:4443/api",
+    "baseURL": "https://localhost/api",
     "authCookieName": "auth_tkt",
     "APIURLs": {
       "eventSearch": "/search/events.json",
@@ -1053,7 +1090,6 @@ Install dependencies and build GUI application:
 (env)$ npm run build
 ```
 
-
 In `n6/N6Portal/n6-portal.wsgi` place the following content:
 
 ```python
@@ -1070,155 +1106,186 @@ sqlalchemy.url = mysql://root:password@localhost/n6
 auth_db.url = mysql://root:password@localhost/auth_db
 ```
 
-Copy the Apache2 config from `n6/etc/apache2/n6-portal-api.conf` to `/etc/apache2/sites-available/n6-portal-api.conf`.
+Copy (as root) the Apache2 config from `n6/etc/apache2/n6-portal-api.conf`
+to `/etc/apache2/sites-available/` and edit file.
 
-Enable the `rewrite` module and the site:
+
+Edit file `/etc/apache2/sites-available/n6-portal-api.conf` and append line:
+
+```text
+...
+    # change 'n6-env' to 'env' in both lines
+    python-path=/home/dataman/env/lib/python2.7/site-packages \
+    python-eggs=/home/dataman/env/.python-eggs
+...
+    # ensure certs have valid paths
+    SSLCertificateFile    /home/dataman/certs/cert.pem
+    SSLCertificateKeyFile /home/dataman/certs/key.pem
+    SSLCACertificateFile /home/dataman/certs/n6-CA/cacert.pem
+```
+
 
 ```text
 # cp /home/dataman/n6/etc/apache2/n6-portal-api.conf /etc/apache2/sites-available/
 # a2ensite n6-portal-api
-# a2enmod rewrite
 # systemctl restart apache2
 ```
 
 The *n6* Portal should be accessible via `https://server_IP_or_FQDN/` (where `server_IP_or_FQDN` is the address of your Apache server).
 
-### *n6* Admin Panel
+**[ERROR]: Certificate not found. Add it in the browser to log in**
 
-Create the *n6* Admin Panel configuration files, making them accessible for the `www-data` user:
+There is some solutions to this message:
 
-```text
-# mkdir /etc/n6
-# chown root:www-data /etc/n6
-# chmod 750 /etc/n6
-# cat /home/dataman/.n6/09_auth_db.conf > /etc/n6/09_auth_db.conf
-# cat /home/dataman/.n6/logging.conf > /etc/n6/logging.conf
-# cat /home/dataman/n6/N6AdminPanel/n6adminpanel/admin_panel.conf > /etc/n6/admin_panel.conf
-```
+1. N6Portal Api is not working
 
-Then, run the following command:
+    Check is *n6-api-portal* available using curl. In case of wrong configuration
+    portal should throw HTTP 500.
 
-```bash
-python -c 'import os, base64; print(base64.b64encode(os.urandom(16), b"-_").decode())'
-```
+    ```bash
+    (env)$ cd ~/certs
+    (env)$ curl --cert cert.pem --key key.pem -k 'https://localhost/api/info'
+    (env)$ {"certificate_fetched": true, "authenticated": false}
+    ```
 
-...and set the resultant random string as the value of the `app_secret_key` option in the `[admin_panel]` section of the `/etc/n6/admin_panel.conf` configuration file:
+    If you get similar message to `500 Internal Server Error` then there is something
+    wrong with:
+    * `n6-portal-api.conf` configuration. Check all paths inside file are valid.
+    * `n6/N6Portal/n6-portal.wsgi`: check if `ini_path` inside path is valid
+    * `n6/N6Portal/production.ini` : check variables: `sqlalchemy.url` and 
+       `auth_db.url`
 
-```ini
-[admin_panel]
-app_secret_key = HerePasteTheGeneratedRandomString
-```
+2. Certificate is not imported
+    
+    To browse *n6-gui* browser needs certificate. Convert certificate from `~/certs`
+    into `p12` file and import this to browser. Command below should on output
+    give `ImportMetoWebBrowser.p12` file.
+    
+    ```bash
+    (env)$ cd ~/certs
+    (env)$ openssl pkcs12 -export -out ImportMetoWebBrowser.p12 -in cert.pem -inkey key.pem
+    (env)$ chmod 777 ImportMetoWebBrowser.p12
+    ```
 
-Copy the Apache2 config from `n6/etc/apache2/n6-adminpanel.conf` to `/etc/apache2/sites-available/n6-adminpanel.conf`.
+3. Wrong credentials
 
-```text
-# cp /home/dataman/n6/etc/apache2/n6-adminpanel.conf /etc/apache2/sites-available/n6-adminpanel.conf
-```
+    In this tutorial used certificates are generated to both: **authentication** and
+    to provide SSL transport. 
 
-Then enable the site:
+    Check at *n6 admin-panel* (at `https://localhost:4444`) your user and organization
+    exists. 
+    
+    ```text
+    (env)$ cat ~/certs/generate_certs.sh
+    ...
+    CN=login@example.com
+    ORG=example.com
+    ...
+    ```
 
-```bash
-a2ensite n6-adminpanel
-systemctl reload apache2
-```
+    Value `ORG=example.com` means that at `https://localhost:4444/org/` exists row where 
+    table header `Org Id` is `example.com`.
 
-The *n6* Admin Panel should be accessible via `https://server_IP_or_FQDN:4444/` (where `server_IP_or_FQDN` is the address of your Apache server).
+    Value `CN=login@example.com` means that at `https://localhost:4444/user/` exists row where
+    login is equal to `login@example.com`. Go into this row and ensure that user is attached
+    with org `Org "example.com"`.
+    
 
-**WARNING:** In this Admin Panel configuration there is no authentication! (So, especially, do not expose the site publicly!)
+3. Other issue
+
+    Please scrap logs (as root) from file `/var/log/apache2/*-n6*.log` and make an issue on our
+    github: https://github.com/CERT-Polska/n6
+
 
 ### Supervisor
 
 Supervisor is a system for controlling process state under UNIX, useful to manage `N6Core` components.
 
 ```text
-# apt-get install supervisor
+(env)$ pip install supervisor
 ```
 
-Setup config in `/etc/supervisor/supervisord.conf`. Config example is in `n6/etc/supervisord/supervisord.conf`.
+
+Create dirs for configs and logs. Setup config in `~/supervisor/supervisord.conf`. 
+Example config you can find in `n6/etc/supervisord/supervisord.conf`.
 
 ```text
-# cp /home/dataman/n6/etc/supervisord/supervisord.conf /etc/supervisor/supervisord.conf
+(env)$ mkdir -p ~/supervisor/{log,programs}
+(env)$ cp n6/etc/supervisord/supervisord.conf ~/supervisor
 ```
 
-Create dirs for configs and logs:
-
-```text
-(env)$ mkdir -p /home/dataman/supervisor/log /home/dataman/supervisor/programs
-```
-
-Restart supervisord:
-
-```text
-# systemctl restart supervisor
-```
-
-Generate supervisor configs:
+Generate programs and copy to supervisord directory:
 
 ```bash
 (env)$ cd ~/n6/etc/supervisord/
 (env)$ python get_parsers_conf.py
+(env)$ cd programs
+(env)$ sed -s -i 's/n6\-env/env/g' *.conf
+(env)$ cp *.conf ~/supervisor/programs/
 ```
 
-If you install *n6* in different virtualenv than recommended (i.e., other than `env`) you have to make changes in all of the files in `n6/etc/supervisord/programs` with proper virtualenv PATH:
+If you install *n6* in different virtualenv than recommended (i.e., other than `env`) 
+then you have to make changes in all of the files in `n6/etc/supervisord/programs` with
+proper virtualenv PATH:
 
 ```bash
 command=/home/dataman/<ENV_NAME>/bin/{program_command}
 environment=PATH="/home/dataman/<ENV_NAME>/bin/"
 ```
 
-Copy configs to supervisor config dir:
+To run `supervisord`:
 
-```bash
-(env)$ cp programs/*.conf ~/supervisor/programs/
+```text
+(env)$ supervisord -c supervisor/supervisord.conf
 ```
 
-Add reload configs:
+To monitor `supervisord`:
 
-```bash
-(env)$ supervisorctl
-supervisor> update
-n6aggregator: added process group
-n6archiveraw: added process group
-n6comparator: added process group
-n6enrich: added process group
-n6filter: added process group
-n6parser_abusechfeodotracker: added process group
-n6parser_abusechpalevodoms: added process group
-n6parser_abusechpalevodoms201406: added process group
-n6parser_abusechpalevoips: added process group
-n6parser_abusechpalevoips201406: added process group
-n6parser_abusechransomwaretracker: added process group
-n6parser_abusechspyeyedoms: added process group
-n6parser_abusechspyeyedoms201406: added process group
-n6parser_abusechspyeyeips: added process group
-n6parser_abusechspyeyeips201406: added process group
-n6parser_abusechsslblacklist: added process group
-n6parser_abusechsslblacklist201902: added process group
-n6parser_abusechsslblacklistdyre: added process group
-n6parser_abusechurlhausurls: added process group
-n6parser_abusechzeusdoms: added process group
-n6parser_abusechzeusdoms201406: added process group
-n6parser_abusechzeusips: added process group
-n6parser_abusechzeusips201406: added process group
-n6parser_abusechzeustracker: added process group
-n6parser_badipsserverexploitlist: added process group
-n6parser_dnsbhmalwaredomainscom: added process group
-n6parser_dnsbhmalwaredomainscom201412: added process group
-n6parser_greensnow: added process group
-n6parser_misp: added process group
-n6parser_packetmailothers: added process group
-n6parser_packetmailratware: added process group
-n6parser_packetmailscanning: added process group
-n6parser_spam404: added process group
-n6parser_zonehrss: added process group
-n6recorder: added process group
+```text
+(env)$ supervisorctl -c supervisor/supervisord.conf
+
+supervisor> status
+n6aggregator                            RUNNING   pid 3922, uptime 0:00:15
+n6archiveraw                            RUNNING   pid 3942, uptime 0:00:15
+n6comparator                            RUNNING   pid 3957, uptime 0:00:15
+n6enrich:n6enrich_00                    STARTING  
+n6filter                                RUNNING   pid 3927, uptime 0:00:15
+n6parser_abusechfeodotracker            RUNNING   pid 3929, uptime 0:00:15
+n6parser_abusechfeodotracker201908      RUNNING   pid 3951, uptime 0:00:15
+n6parser_abusechpalevodoms              RUNNING   pid 3938, uptime 0:00:15
+n6parser_abusechpalevodoms201406        RUNNING   pid 3937, uptime 0:00:15
+n6parser_abusechpalevoips               RUNNING   pid 3948, uptime 0:00:15
+n6parser_abusechpalevoips201406         RUNNING   pid 3943, uptime 0:00:15
+n6parser_abusechransomwaretracker       RUNNING   pid 3934, uptime 0:00:15
+n6parser_abusechspyeyedoms              RUNNING   pid 3946, uptime 0:00:15
+n6parser_abusechspyeyedoms201406        RUNNING   pid 3928, uptime 0:00:15
+n6parser_abusechspyeyeips               RUNNING   pid 3921, uptime 0:00:15
+n6parser_abusechspyeyeips201406         RUNNING   pid 3950, uptime 0:00:15
+n6parser_abusechsslblacklist            RUNNING   pid 3935, uptime 0:00:15
+n6parser_abusechsslblacklist201902      RUNNING   pid 3923, uptime 0:00:15
+n6parser_abusechsslblacklistdyre        RUNNING   pid 3925, uptime 0:00:15
+n6parser_abusechurlhausurls             RUNNING   pid 3932, uptime 0:00:15
+n6parser_abusechzeusdoms                RUNNING   pid 3947, uptime 0:00:15
+n6parser_abusechzeusdoms201406          RUNNING   pid 3936, uptime 0:00:15
+n6parser_abusechzeusips                 RUNNING   pid 3955, uptime 0:00:15
+n6parser_abusechzeusips201406           RUNNING   pid 3940, uptime 0:00:15
+n6parser_abusechzeustracker             RUNNING   pid 3949, uptime 0:00:15
+n6parser_badipsserverexploitlist        RUNNING   pid 3953, uptime 0:00:15
+n6parser_dnsbhmalwaredomainscom         RUNNING   pid 3945, uptime 0:00:15
+n6parser_dnsbhmalwaredomainscom201412   RUNNING   pid 3941, uptime 0:00:15
+n6parser_dnsbhmalwaredomainscom201906   RUNNING   pid 3931, uptime 0:00:15
+n6parser_greensnow                      RUNNING   pid 3944, uptime 0:00:15
+n6parser_misp                           RUNNING   pid 3939, uptime 0:00:15
+n6parser_packetmailothers               RUNNING   pid 3924, uptime 0:00:15
+n6parser_packetmailratware              RUNNING   pid 3933, uptime 0:00:15
+n6parser_packetmailscanning             RUNNING   pid 3926, uptime 0:00:15
+n6parser_spam404                        RUNNING   pid 3954, uptime 0:00:15
+n6parser_zonehrss                       RUNNING   pid 3952, uptime 0:00:15
+n6recorder                              RUNNING   pid 3930, uptime 0:00:15
 ```
 
-Default commands in `supervisorctl`:
-
-```bash
-supervisorctl> help
-```
+Check `rabbitmq` admin panel a look for a new queues. Also remember to run _n6collectors_ from crontab
+or scripts.
 
 ### Working with the *n6* pipeline
 
