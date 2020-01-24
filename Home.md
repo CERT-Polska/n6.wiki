@@ -1,8 +1,8 @@
    * [Installation Guide](#installation-guide)
       * [RabbitMQ Installation](#rabbitmq-installation)
       * [MariaDB Installation](#mariadb-installation)
-         * [[ERROR] TokuDB is not initialized because jemalloc is not loaded](#error-tokudb-is-not-initialized-because-jemalloc-is-not-loaded)
          * [Init database directory](#init-database-directory)
+            * [[ERROR] TokuDB is not initialized because jemalloc is not loaded](#error-tokudb-is-not-initialized-because-jemalloc-is-not-loaded)
       * [MongoDB Instalation](#mongodb-instalation)
       * [Apache Installation](#apache-installation)
       * [N6 Installation](#n6-installation)
@@ -12,21 +12,19 @@
             * [<em>Virtualenv</em> initialization](#virtualenv-initialization)
             * [Installation <em>n6</em> modules](#installation-n6-modules-1)
                * [[ERROR] Python package installation mysql-python failed](#error-python-package-installation-mysql-python-failed)
-         * [Certificates](#certificates)
          * [Configuration](#configuration)
             * [Logging](#logging)
             * [Enricher](#enricher)
             * [N6 Configuration for RabbitMQ](#n6-configuration-for-rabbitmq)
-         * [N6 Configuration for MysqlDB](#n6-configuration-for-mysqldb)
+            * [N6 Configuration for MysqlDB](#n6-configuration-for-mysqldb)
+            * [N6 Configuration for MongoDB](#n6-configuration-for-mongodb)
          * [Create User Certificates](#create-user-certificates)
-         * [N6 Configuration for MongoDB](#n6-configuration-for-mongodb)
          * [N6 Configuration for Apache](#n6-configuration-for-apache)
+         * [<em>n6</em> Admin Panel](#n6-admin-panel)
          * [<em>n6</em> REST API](#n6-rest-api)
          * [<em>n6</em> Portal](#n6-portal)
-         * [<em>n6</em> Admin Panel](#n6-admin-panel)
          * [Supervisor](#supervisor)
          * [Working with the <em>n6</em> pipeline](#working-with-the-n6-pipeline)
-
 
 
 # Installation Guide
@@ -629,7 +627,7 @@ spam404-com.scam-list
 You can close parser with `ctrl+c`. Parser will gracefully close connection and exit.
 
 
-### N6 Configuration for MysqlDB
+#### N6 Configuration for MysqlDB
 
 Mysql setup config you can find at `/etc/mysql/my.cnf`. N6 provides his config
 file located at `n6/etc/sql/mariadb.cnf`. Override (as root) this file and
@@ -755,61 +753,7 @@ certificate used for certificate-based  authentication to *n6* REST API and *n6*
 user's client certificate used for certificate-based authentication to *n6* REST API and *n6* Portal.
 
 
-### Create User Certificates
-
-It is recommended to encrypt communication between *n6* and other tools and to
-provide passwordless authentication. We need to create x509 certificates. Here 
-we use the provided bash script, `generate_certs.sh`, to generate
-the CA and one *server+client* certificate:
-
-```text
-(env)$ mkdir ~/certs
-(env)$ cp /home/dataman/n6/etc/ssl/generate_certs.sh certs/
-(env)$ cp /home/dataman/n6/etc/ssl/openssl.cnf certs/
-(env)$ cd /home/dataman/certs
-```
-
-Just before run, edit file `generate_certs.sh` and find and edit following lines:
-
-```text
-CN=login@example.com
-ORG=example.com
-```
-
-**Important: Values `CN` and `ORG` must be same as added by `n6populate_auth_db` user and organization!**
-
-```text
-(env)$ ./generate_certs.sh
-+ DAYS=1365
-+ CN=login@example.com
-+ ORG=example.com
-...
-Signature ok
-The Subject's Distinguished Name is as follows
-commonName            :ASN.1 12:'login@example.com'
-organizationName      :ASN.1 12:'example.com'
-Certificate is to be certified until May 18 10:35:10 2023 GMT (1365 days)
-
-Write out database with 1 new entries
-Data Base Updated
-```
-
-Script should generate some files. Most important are: 
-* _cert.pem_
-* _key.pem_
-* _N6-CA/cacert.pem_
-
-Generated files we will use to make some requests to `N6RestAPI`. To authenticate
-to `N6Portal` we need to convert just generated certificate to _p12_ and import to browser.
-
-```bash
-$(env)$ openssl pkcs12 -export -out ImportMetoWebBrowser.p12 -in cert.pem -inkey key.pem
-```
-
-and using your favourite browser import file `ImportMetoWebBrowser.p12`.
-
-
-### N6 Configuration for MongoDB
+#### N6 Configuration for MongoDB
 
 Before start, be sure that `mongod` is running:
 
@@ -935,6 +879,60 @@ If you see similar output like above, then `n6archiveraw`, `mongodb`, `rabbitmq-
 works as expected!
 
 
+### Create User Certificates
+
+It is recommended to encrypt communication between *n6* and other tools and to
+provide passwordless authentication. We need to create x509 certificates. Here 
+we use the provided bash script, `generate_certs.sh`, to generate
+the CA and one *server+client* certificate:
+
+```text
+(env)$ mkdir ~/certs
+(env)$ cp /home/dataman/n6/etc/ssl/generate_certs.sh certs/
+(env)$ cp /home/dataman/n6/etc/ssl/openssl.cnf certs/
+(env)$ cd /home/dataman/certs
+```
+
+Just before run, edit file `generate_certs.sh` and find and edit following lines:
+
+```text
+CN=login@example.com
+ORG=example.com
+```
+
+**Important: Values `CN` and `ORG` must be same as added by `n6populate_auth_db` user and organization!**
+
+```text
+(env)$ ./generate_certs.sh
++ DAYS=1365
++ CN=login@example.com
++ ORG=example.com
+...
+Signature ok
+The Subject's Distinguished Name is as follows
+commonName            :ASN.1 12:'login@example.com'
+organizationName      :ASN.1 12:'example.com'
+Certificate is to be certified until May 18 10:35:10 2023 GMT (1365 days)
+
+Write out database with 1 new entries
+Data Base Updated
+```
+
+Script should generate some files. Most important are: 
+* _cert.pem_
+* _key.pem_
+* _N6-CA/cacert.pem_
+
+Generated files we will use to make some requests to `N6RestAPI`. To authenticate
+to `N6Portal` we need to convert just generated certificate to _p12_ and import to browser.
+
+```bash
+$(env)$ openssl pkcs12 -export -out ImportMetoWebBrowser.p12 -in cert.pem -inkey key.pem
+```
+
+and using your favourite browser import file `ImportMetoWebBrowser.p12`.
+
+
 ### N6 Configuration for Apache
 
 Adjust some details:
@@ -943,9 +941,7 @@ Adjust some details:
 # /usr/sbin/usermod -a -G dataman www-data
 # mkdir /home/dataman/env/.python-eggs
 # chown dataman:www-data /home/dataman/env/.python-eggs
-# cp /home/dataman/n6/etc/apache2/sites-available/n6-api.conf /etc/apache2/sites-available/
 # chmod 775 /home/dataman/env/.python-eggs
-# chmod 777 /home/dataman/n6/N6RestApi/production.ini
 # chown -R www-data:www-data /etc/apache2/sites-available/
 ```
 
@@ -981,13 +977,6 @@ Copy (as root) the Apache2 config from `n6/etc/apache2/n6-adminpanel.conf` to `/
 # cp /home/dataman/n6/etc/apache2/sites-available/n6-adminpanel.conf /etc/apache2/sites-available/
 ```
 
-Copy (as root) also `/home/dataman/.n6/logging.info` to `/etc/n6`:
-
-```text
-# mkdir -p /etc/n6
-# cp -R /home/dataman/.n6/logging.info /etc/n6/
-```
-
 Then enable the site (as root):
 
 ```bash
@@ -1019,6 +1008,10 @@ Generate certs for your site as user _dataman_
 
 Copy (as root) the Apache2 config from `/home/dataman/n6/etc/apache2/sites-available/n6-api.conf`
 to `/etc/apache2/sites-available/`.
+
+```text
+# cp /home/dataman/n6/etc/apache2/sites-available/n6-api.conf /etc/apache2/sites-available/
+```
 
 Edit file `/etc/apache2/sites-available/n6-api.conf` and append line:
 
