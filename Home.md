@@ -652,7 +652,7 @@ Edit as user `dataman` file `/home/dataman/.n6/21_recorder.conf`
 
 ```ini
 [recorder]
-uri = mysql://root:yourMysqlPassword@localhost/n6?unix_socket=/var/run/mysqld/mysqld.sock&charset=utf8&use_unicode = 1
+uri = mysql://root:yourMysqlPassword@localhost/n6?charset=utf8&use_unicode=1
 echo = 0
 wait_timeout = 28800
 ```
@@ -671,20 +671,6 @@ in database `n6`.
 
 ```bash
 (env)$ mysql -p -u root < /home/dataman/n6/etc/mysql/initdb/1_create_tables.sql
-```
-
-Before run `n6/etc/mysql/initdb/2_create_indexes.sql` edit this file and change
-following line:
-
-> CREATE INDEX idx_event_url ON n6.event (url(**2048**));
-
-to
-
-> CREATE INDEX idx_event_url ON n6.event (url(**1024**));
-
-It's known bug and will be fixed in next release!
-
-```bash
 (env)$ mysql -p -u root < /home/dataman/n6/etc/mysql/initdb/2_create_indexes.sql
 ```
 
@@ -793,7 +779,6 @@ ORG=example.com
 **Important: Values `CN` and `ORG` must be same as added by `n6populate_auth_db` user and organization!**
 
 ```text
-(env)$ sed -i 's/sha1/sha256/' openssl.cnf
 (env)$ ./generate_certs.sh
 + DAYS=1365
 + CN=login@example.com
@@ -902,6 +887,15 @@ uri = mongodb://admin:password@%(mongohost)s:%(mongoport)s/?authSource=n6&authMe
 ```
 
 Let's test it! For this step we need configured _rabbitmq-server_ and _mongodb_.
+
+```bash
+(env)$ n6archiveraw
+```
+
+Process `n6archiveraw` stops on `ctrl+c` or `SIGTERM` signal. Wait a few seconds.
+All messages from queue `dba` should be consumed by `n6archiveraw`.
+
+
 In terminal run (as dataman) some n6 collector:
 
 ```bash
@@ -912,13 +906,6 @@ Collector should collect data, send gathered data to _rabbitmq_ and exit. Note
 that in _rabbitmq_ management panel in queue `dba` there should at least one message.
 Component `n6archiveraw` consume's messages from queue `dba` and archive them in
 database `mongodb`.
-
-```bash
-(env)$ n6archiveraw
-```
-
-Process `n6archiveraw` stops on `ctrl+c` or `SIGTERM` signal. Wait a few seconds.
-All messages from queue `dba` should be consumed by `n6archiveraw`.
 
 There should be logs similar to below:
 
@@ -956,10 +943,10 @@ Adjust some details:
 # /usr/sbin/usermod -a -G dataman www-data
 # mkdir /home/dataman/env/.python-eggs
 # chown dataman:www-data /home/dataman/env/.python-eggs
-# cp /home/dataman/n6/etc/apache2/n6-api.conf /etc/apache2/sites-available/
-# chown -R www-data:www-data /etc/apache2/sites-available/n6-api.conf
+# cp /home/dataman/n6/etc/apache2/sites-available/n6-api.conf /etc/apache2/sites-available/
 # chmod 775 /home/dataman/env/.python-eggs
 # chmod 777 /home/dataman/n6/N6RestApi/production.ini
+# chown -R www-data:www-data /etc/apache2/sites-available/
 ```
 
 
@@ -973,7 +960,6 @@ Create the *n6* Admin Panel configuration files, making them accessible for the 
 
 ```text
 (env)$ cp n6/N6AdminPanel/n6adminpanel/admin_panel.conf .n6
-(env)$ chmod -R 
 ```
 
 Then, run the following command:
@@ -992,22 +978,14 @@ app_secret_key = HerePasteTheGeneratedRandomString
 Copy (as root) the Apache2 config from `n6/etc/apache2/n6-adminpanel.conf` to `/etc/apache2/sites-available/n6-adminpanel.conf`.
 
 ```text
-# cp /home/dataman/n6/etc/apache2/n6-adminpanel.conf /etc/apache2/sites-available/n6-adminpanel.conf
+# cp /home/dataman/n6/etc/apache2/sites-available/n6-adminpanel.conf /etc/apache2/sites-available/
 ```
 
-Copy (as root) also `logging.info` to `/etc/n6`:
+Copy (as root) also `/home/dataman/.n6/logging.info` to `/etc/n6`:
 
 ```text
 # mkdir -p /etc/n6
-# cp -R /home/dataman/.n6/ /etc/n6/
-```
-
-Edit file `/etc/apache2/sites-available/n6-adminpanel.conf` and adjust `env` path:
-
-```text
-    # change 'n6-env' to 'env' in both lines
-    python-path=/home/dataman/n6-env/lib/python2.7/site-packages \
-    python-eggs=/home/dataman/n6-env/.python-eggs
+# cp -R /home/dataman/.n6/logging.info /etc/n6/
 ```
 
 Then enable the site (as root):
@@ -1030,16 +1008,7 @@ make this site public!)
 from section [N6 Configuration for MysqlDB](#n6-configuration-for-mysqldb) and created
 certs from section [Create User Certificates](#create-user-certificates)
 
-As user _dataman_ place the following content in file `n6/N6RestApi/n6-api.wsgi`:
-
-```text
-from pyramid.paster import get_app, setup_logging
-ini_path = '/home/dataman/n6/N6RestApi/production.ini'
-setup_logging(ini_path)
-application = get_app(ini_path, 'main')
-```
-
-Set up connections to the databases in `n6/N6RestApi/production.ini`:
+Set up connections to the databases in `n6/etc/web/conf/api.conf`:
 
 ```ini
 sqlalchemy.url = mysql://root:password@localhost/n6
@@ -1048,8 +1017,8 @@ auth_db.url = mysql://root:password@localhost/auth_db
 
 Generate certs for your site as user _dataman_
 
-Copy (as root) the Apache2 config from `/home/dataman/n6/N6RestApi/conf/n6-api.conf`
-to `/etc/apache2/sites-available/n6-api.conf`.
+Copy (as root) the Apache2 config from `/home/dataman/n6/etc/apache2/sites-available/n6-api.conf`
+to `/etc/apache2/sites-available/`.
 
 Edit file `/etc/apache2/sites-available/n6-api.conf` and append line:
 
@@ -1057,15 +1026,6 @@ Edit file `/etc/apache2/sites-available/n6-api.conf` and append line:
 <VirtualHost *:4443>
     ServerAdmin admin@localhost
     ServerName localhost  # add this line. Here should be your site name
-...
-    # change 'n6-env' to 'env' in both lines
-    python-path=/home/dataman/env/lib/python2.7/site-packages \
-    python-eggs=/home/dataman/env/.python-eggs
-...
-    # change certs path to generated certs from previous section
-    SSLCertificateFile    /home/dataman/certs/cert.pem
-    SSLCertificateKeyFile /home/dataman/certs/key.pem
-    SSLCACertificateFile /home/dataman/certs/n6-CA/cacert.pem
 ```
 
 Also set your _servername_ in `etc/apache2/apache2.conf`
@@ -1087,6 +1047,7 @@ Enable the site:
 (env)$ cd ~/certs
 (env)$ curl --cert cert.pem --key key.pem -k 'https://localhost:4443/search/events.json?time.min=2015-01-01T00:00:00'
 [
+
 ]
 ```
 
@@ -1102,66 +1063,34 @@ Install npm:
 # npm i npm@latest -g
 ```
 
-Edit the config file `n6/N6Portal/gui/src/config/config.json` and set the location of the *n6* Portal's backend API:
+Copy and replace `config.json` at `N6Portal/gui/src/config/`
 
-```json
-{
-    "baseURL": "https://localhost/api",
-    "authCookieName": "auth_tkt",
-    "APIURLs": {
-      "eventSearch": "/search/events.json",
-      "insideThreats": "/report/inside.json",
-      "otherThreats": "/report/threats.json"
-  }
-}
+```text
+(env)$ cp -f ~/n6/etc/web/conf/gui-config.json ~/n6/N6Portal/gui/src/config/config.json
 ```
 
 Install dependencies and build GUI application:
 
 ```bash
-(env)$ cd n6/N6Portal/gui
+(env)$ cd ~/n6/N6Portal/gui
 (env)$ npm install
 (env)$ npm run build
 ```
 
-In `n6/N6Portal/n6-portal.wsgi` place the following content:
-
-```python
-from pyramid.paster import get_app, setup_logging
-ini_path = '/home/dataman/n6/N6Portal/production.ini'
-setup_logging(ini_path)
-application = get_app(ini_path, 'main')
-```
-
-Set up connections to the databases in `n6/N6Portal/production.ini`:
+Set up connections to the databases in `n6/etc/web/conf/portal.ini`:
 
 ```ini
 sqlalchemy.url = mysql://root:password@localhost/n6
 auth_db.url = mysql://root:password@localhost/auth_db
 ```
 
-Copy (as root) the Apache2 config from `n6/etc/apache2/n6-portal-api.conf`
+Copy (as root) the Apache2 config from `n6/etc/apache2/sites-available/n6-portal.conf`
 to `/etc/apache2/sites-available/` and edit file.
 
 
-Edit file `/etc/apache2/sites-available/n6-portal-api.conf` and append line:
-
 ```text
-...
-    # change 'n6-env' to 'env' in both lines
-    python-path=/home/dataman/env/lib/python2.7/site-packages \
-    python-eggs=/home/dataman/env/.python-eggs
-...
-    # ensure certs have valid paths
-    SSLCertificateFile    /home/dataman/certs/cert.pem
-    SSLCertificateKeyFile /home/dataman/certs/key.pem
-    SSLCACertificateFile /home/dataman/certs/n6-CA/cacert.pem
-```
-
-
-```text
-# cp /home/dataman/n6/etc/apache2/n6-portal-api.conf /etc/apache2/sites-available/
-# a2ensite n6-portal-api
+# cp /home/dataman/n6/etc/apache2/sites-available/n6-portal.conf /etc/apache2/sites-available/
+# a2ensite n6-portal
 # systemctl restart apache2
 ```
 
@@ -1173,7 +1102,7 @@ There is some solutions to this message:
 
 1. N6Portal Api is not working
 
-    Check is *n6-api-portal* available using curl. In case of wrong configuration
+    Check is *n6-portal* available using curl. In case of wrong configuration
     portal should throw HTTP 500.
 
     ```bash
@@ -1184,9 +1113,9 @@ There is some solutions to this message:
 
     If you get similar message to `500 Internal Server Error` then there is something
     wrong with:
-    * `n6-portal-api.conf` configuration. Check all paths inside file are valid.
-    * `n6/N6Portal/n6-portal.wsgi`: check if `ini_path` inside path is valid
-    * `n6/N6Portal/production.ini` : check variables: `sqlalchemy.url` and 
+    * `n6-portal.conf` apache2 configuration. Check all paths inside file are valid.
+    * `n6/etc/web/wsgi/n6-portal.wsgi`: check if `ini_path` inside path is valid
+    * `n6/etc/web/conf/portal.ini` : check variables: `sqlalchemy.url` and 
        `auth_db.url`
 
 2. Certificate is not imported
@@ -1244,8 +1173,8 @@ Create dirs for configs and logs. Setup config in `~/supervisor/supervisord.conf
 Example config you can find in `n6/etc/supervisord/supervisord.conf`.
 
 ```text
-(env)$ mkdir -p ~/supervisor/{log,programs}
-(env)$ cp n6/etc/supervisord/supervisord.conf ~/supervisor
+(env)$ mkdir -p ~/supervisord/{log,programs}
+(env)$ cp ~/n6/etc/supervisord/supervisord.conf ~/supervisord
 ```
 
 Generate programs and copy to supervisord directory:
@@ -1253,9 +1182,7 @@ Generate programs and copy to supervisord directory:
 ```bash
 (env)$ cd ~/n6/etc/supervisord/
 (env)$ python get_parsers_conf.py
-(env)$ cd programs
-(env)$ sed -s -i 's/n6\-env/env/g' *.conf
-(env)$ cp *.conf ~/supervisor/programs/
+(env)$ cp programs/*.conf ~/supervisord/programs/
 ```
 
 If you install *n6* in different virtualenv than recommended (i.e., other than `env`) 
@@ -1270,13 +1197,7 @@ environment=PATH="/home/dataman/<ENV_NAME>/bin/"
 To run `supervisord`:
 
 ```text
-(env)$ supervisord -c supervisor/supervisord.conf
-```
-
-To monitor `supervisord`:
-
-```text
-(env)$ supervisorctl -c supervisor/supervisord.conf
+(env)$ supervisord -c ~/supervisord/supervisord.conf
 
 supervisor> status
 n6aggregator                            RUNNING   pid 3922, uptime 0:00:15
