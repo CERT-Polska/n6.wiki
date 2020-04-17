@@ -156,7 +156,6 @@ In this step we create database and system tables. Stop running database
 
 ```text
 # systemctl stop mariadb
-# systemctl stop mysqld
 ```
 
 Flag `-u` indicates user that `mysql` will run as. 
@@ -221,7 +220,6 @@ Check again init mysql directory:
 Start again database:
 
 ```text
-# systemctl start mysqld
 # systemctl start mariadb
 ```
 
